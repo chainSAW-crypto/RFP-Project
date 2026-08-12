@@ -24,30 +24,34 @@ async function seed() {
       stage: 'review',
       reviewer: 'Saee H.',
       historicalMatchCount: 3,
+      // response/status are derived from complianceStatus/reviewFlag — see
+      // constants/compliance.js. Set consistently here so seeded rows behave
+      // exactly like imported ones.
       sections: [
         {
-          clauseId: '3.2',
-          title: 'Is browser-based privileged session management supported?',
-          rfpReq: 'Browser-based RDP, SSH, and database session access without client-side agent installation.',
-          response: 'Yes',
-          content: 'Sectona provides browser-based RDP/SSH/database sessions via HTML5 — no plugins or agents required.',
+          clauseId: 'R032',
+          title: 'The solution shall support browser-based privileged session management.',
+          content:
+            'Sectona provides browser-based RDP/SSH/database sessions via HTML5 — no plugins or agents required.',
           confidence: 79,
+          complianceStatus: 'Compliant',
+          reviewFlag: 'Review Recommended',
+          response: 'Yes',
           status: 'review',
-          source: 'SectonaSpecs+History',
-          sourceDoc: 'SectonaSpecs_v5.4.pdf',
-          sourceUrl: 'https://sectona.com/docs/session-manager',
-          sourcePage: 24
+          source: 'Power Automate flow',
+          sourceDoc: 'SectonaSpecs_v5.4.pdf'
         },
         {
-          clauseId: '3.7',
-          title: 'Does the solution support deception technology / honeypots?',
-          rfpReq: 'Integrated deception technology with honeypot creation and automated alert generation.',
-          response: 'No',
-          content: 'Capability not found in product specifications, master proposal repository, historical proposals, or approved Q&A sources.',
-          confidence: 0,
+          clauseId: 'R037',
+          title: 'The solution shall support deception technology and honeypots.',
+          content:
+            'No documentation found describing integrated deception technology or honeypot creation in the provided files.',
+          confidence: 15,
+          complianceStatus: 'Insufficient Evidence',
+          reviewFlag: 'Must Review',
+          response: 'Partial',
           status: 'flagged',
-          source: 'UNMATCHED',
-          sourceUrl: 'N/A'
+          source: 'Power Automate flow'
         }
       ]
     },
@@ -60,6 +64,21 @@ async function seed() {
       stage: 'finalised',
       reviewer: 'Rohan M.',
       historicalMatchCount: 5
+    },
+    {
+      // Mid-handoff, so the dashboard's resume path has something to exercise.
+      title: 'Healthcare PAM Tender',
+      org: 'National Health Authority',
+      deadline: new Date('2026-07-15'),
+      status: 'Awaiting OneDrive Handoff',
+      stage: 'awaiting_handoff',
+      rfpFileName: 'NHA-PAM-RFP.pdf',
+      handoffFileName: 'NHA-PAM-RFP.pdf',
+      job: {
+        state: 'awaiting_handoff',
+        progress: 20,
+        message: 'Waiting for the document to be added to the OneDrive folder'
+      }
     }
   ]);
 

@@ -224,6 +224,43 @@ svg{display:inline-block;vertical-align:middle;flex-shrink:0}
 .ynp-btn.n.active{background:var(--red-bg);color:var(--red-txt)}
 .ynp-btn.p.active{background:var(--amber-bg);color:var(--amber-txt)}
 
+/* --- Compliance review table -------------------------------------------
+   Inline editing: cells look like plain text until hovered or focused, so a
+   200-row table doesn't read as a wall of input boxes. */
+.q-table thead th{position:sticky;top:0;z-index:2;background:var(--navy2)}
+.q-table.compliance td{padding:5px 6px}
+
+.cell-input,.cell-area,.cell-select{width:100%;font-family:var(--font);font-size:11.5px;color:var(--txt1);background:transparent;border:1px solid transparent;border-radius:5px;padding:4px 5px;outline:none;transition:border-color .12s,background .12s}
+.cell-area{resize:none;line-height:1.55;display:block}
+.cell-input:hover,.cell-area:hover,.cell-select:hover{border-color:var(--border2);background:var(--white)}
+.cell-input:focus,.cell-area:focus,.cell-select:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 3px rgba(26,109,181,.1)}
+.cell-select{cursor:pointer;font-weight:600;font-size:10.5px}
+.cell-num{text-align:center}
+
+.row-sel{box-shadow:inset 3px 0 0 var(--blue)}
+.row-flash{animation:rowflash 1.6s ease}
+@keyframes rowflash{0%{background:var(--blue-xl)}100%{background:transparent}}
+
+.save-dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:transparent;transition:background .2s}
+.save-dot.saving{background:var(--amber)}
+.save-dot.saved{background:var(--green)}
+.save-dot.err{background:var(--red)}
+
+.row-del{border:none;background:none;cursor:pointer;color:var(--txt3);padding:3px;border-radius:5px;display:inline-flex;transition:background .12s,color .12s}
+.row-del:hover{background:var(--red-bg);color:var(--red)}
+
+.chip-filter{border:1px solid var(--border2);background:var(--white);color:var(--txt2);font-size:10.5px;font-weight:600;padding:3px 10px;border-radius:20px;cursor:pointer;font-family:var(--font);transition:background .12s,color .12s,border-color .12s}
+.chip-filter:hover{border-color:var(--blue);color:var(--blue)}
+.chip-filter.ac{background:var(--navy2);border-color:var(--navy2);color:#fff}
+
+.paste-area{width:100%;border:1px solid var(--border2);border-radius:var(--r-sm);padding:10px 12px;font-family:ui-monospace,Consolas,'Courier New',monospace;font-size:11px;line-height:1.5;color:var(--txt1);background:var(--bg2);resize:vertical;outline:none}
+.paste-area:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 3px rgba(26,109,181,.1)}
+
+.step-note{display:flex;gap:9px;align-items:flex-start;font-size:11.5px;color:var(--txt2);line-height:1.6;margin-bottom:9px}
+.step-num{flex-shrink:0;width:18px;height:18px;border-radius:50%;background:var(--navy2);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+
+.file-card{display:flex;align-items:center;gap:11px;border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 13px;background:var(--bg2);margin-bottom:12px}
+
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:#C5CDD8;border-radius:4px}

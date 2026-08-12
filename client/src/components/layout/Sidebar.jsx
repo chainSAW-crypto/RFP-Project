@@ -1,5 +1,5 @@
-import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Radar, CheckSquare, Flag, Library, HelpCircle, Settings } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { LayoutDashboard, CheckSquare, Flag, Library, HelpCircle, Settings } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 
 function ProposalScopedLink({ lastProposalId, suffix, icon, label, showToast }) {
@@ -22,8 +22,12 @@ function ProposalScopedLink({ lastProposalId, suffix, icon, label, showToast }) 
 }
 
 export default function Sidebar() {
-  const lastProposalId = localStorage.getItem('lastProposalId');
   const showToast = useToast();
+  // localStorage is read during render, so without a value that changes on
+  // navigation the link would keep pointing at whichever proposal was open
+  // when this last re-rendered.
+  useLocation();
+  const lastProposalId = localStorage.getItem('lastProposalId');
 
   return (
     <div className="sidebar">
@@ -35,8 +39,13 @@ export default function Sidebar() {
       <NavLink to="/" end className={({ isActive }) => `ni${isActive ? ' ac' : ''}`}>
         <LayoutDashboard size={15} />Dashboard
       </NavLink>
-      <ProposalScopedLink lastProposalId={lastProposalId} suffix="workspace" icon={<Radar size={15} />} label="AI Workspace" showToast={showToast} />
-      <ProposalScopedLink lastProposalId={lastProposalId} suffix="review" icon={<CheckSquare size={15} />} label="Section Review" showToast={showToast} />
+      <ProposalScopedLink
+        lastProposalId={lastProposalId}
+        suffix="compliance"
+        icon={<CheckSquare size={15} />}
+        label="Compliance Review"
+        showToast={showToast}
+      />
       <NavLink to="/flags" className={({ isActive }) => `ni${isActive ? ' ac' : ''}`}>
         <Flag size={15} />Flag Queue
       </NavLink>

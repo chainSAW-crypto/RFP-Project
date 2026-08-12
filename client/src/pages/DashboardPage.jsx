@@ -1,17 +1,38 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { UploadCloud, AlertTriangle, Search as SearchIcon } from 'lucide-react';
+import { UploadCloud, Info, Search as SearchIcon, Send, ClipboardPaste } from 'lucide-react';
 import { getProposals } from '../api/proposals.api';
 import Kpi from '../components/common/Kpi';
 import UploadRfpWizard from '../components/uploadWizard/UploadRfpWizard';
 import { confColor, confBarColor } from '../utils/confidence';
 
-const STATUS_BADGE = { Finalised: 'b-fin', 'In Review': 'b-rev', 'Needs Review': 'b-rev', 'Generating…': 'b-gen' };
+const STATUS_BADGE = {
+  Finalised: 'b-fin',
+  'In Review': 'b-rev',
+  'Needs Review': 'b-rev',
+  'Generating…': 'b-gen',
+  'Awaiting OneDrive Handoff': 'b-pending',
+  'Awaiting Results': 'b-gen'
+};
+
+const AWAITING = new Set(['awaiting_handoff', 'awaiting_results']);
+
+/**
+ * A proposal mid-handoff has to be resumable — the user may well have closed
+ * the browser while the analysis ran — so the row action names the next step
+ * rather than a generic "View".
+ */
+function nextAction(p) {
+  if (p.stage === 'awaiting_handoff') return { label: 'Resume handoff', icon: <Send size={11} /> };
+  if (p.stage === 'awaiting_results') return { label: 'Paste results', icon: <ClipboardPaste size={11} /> };
+  return { label: 'Review', icon: <SearchIcon size={11} /> };
+}
 
 export default function DashboardPage() {
   const [search, setSearch] = useState('');
   const [showWizard, setShowWizard] = useState(false);
+  const [resumeId, setResumeId] = useState(null);
   const navigate = useNavigate();
 
   const { data: proposals = [], isLoading, isError } = useQuery({
@@ -21,16 +42,20 @@ export default function DashboardPage() {
 
   const kpis = useMemo(() => {
     const total = proposals.length;
-    const generating = proposals.filter((p) => p.stage === 'generating').length;
+    const awaiting = proposals.filter((p) => AWAITING.has(p.stage)).length;
     const needsReview = proposals.filter((p) => p.stage === 'review' || p.stage === 'flagged').length;
     const flagged = proposals.reduce((sum, p) => sum + (p.flaggedCount || 0), 0);
     const finalised = proposals.filter((p) => p.stage === 'finalised').length;
-    return { total, generating, needsReview, flagged, finalised };
+    return { total, awaiting, needsReview, flagged, finalised };
   }, [proposals]);
 
-  function openWorkspace(id) {
-    localStorage.setItem('lastProposalId', id);
-    navigate(`/proposals/${id}/workspace`);
+  function openProposal(p) {
+    localStorage.setItem('lastProposalId', p._id);
+    if (AWAITING.has(p.stage)) {
+      setResumeId(p._id);
+      return;
+    }
+    navigate(`/proposals/${p._id}/compliance`);
   }
 
   return (
@@ -39,7 +64,7 @@ export default function DashboardPage() {
         <div>
           <div style={{ fontSize: 16, fontWeight: 700 }}>Proposal Pipeline</div>
           <div style={{ fontSize: 11, color: 'var(--txt2)', marginTop: 3 }}>
-            AI-generated proposals from uploaded client RFPs · matched against Sectona Specs + historical proposals
+            Client RFPs analysed through the shared OneDrive workflow, then reviewed and exported here
           </div>
         </div>
         <button className="btn btn-primary btn-sm" onClick={() => setShowWizard(true)}>
@@ -49,18 +74,18 @@ export default function DashboardPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10, marginBottom: 14 }}>
         <Kpi color="var(--txt1)" value={kpis.total} label="Total Proposals" />
-        <Kpi color="var(--blue)" value={kpis.generating} label="Generating" trend="Processing RFPs now" />
+        <Kpi color="var(--purple)" value={kpis.awaiting} label="Awaiting OneDrive" trend="Handoff in progress" trendColor="var(--purple)" />
         <Kpi color="#C48010" value={kpis.needsReview} label="Needs Review" trend="Pending input" trendColor="#C48010" />
-        <Kpi color="var(--red)" value={kpis.flagged} label="Flagged Items" trend="Unmatched reqs" trendColor="var(--red)" />
+        <Kpi color="var(--red)" value={kpis.flagged} label="Must-Review Items" trend="Flagged requirements" trendColor="var(--red)" />
         <Kpi color="var(--green)" value={kpis.finalised} label="Finalised" trend="Exported & sent" trendColor="var(--green)" />
       </div>
 
-      <div className="callout warn" style={{ marginBottom: 14 }}>
-        <AlertTriangle size={16} color="#C48010" />
+      <div className="callout" style={{ marginBottom: 14 }}>
+        <Info size={16} />
         <div>
-          <strong>Zero Hallucination Policy:</strong> The system only fills information confidently supported by
-          Sectona Specs or verified historical proposals. Unmatched or uncertain requirements are{' '}
-          <strong>flagged for manual review — never invented</strong>.
+          <strong>How this works:</strong> upload an RFP here, place it in the shared OneDrive folder to run the
+          compliance analysis, then paste the resulting file back. Every requirement stays{' '}
+          <strong>editable and human-approved</strong> before export.
         </div>
       </div>
 
@@ -91,39 +116,47 @@ export default function DashboardPage() {
           <div style={{ padding: 24, textAlign: 'center', color: 'var(--txt3)', fontSize: 12 }}>No proposals yet — upload an RFP to get started.</div>
         )}
 
-        {proposals.map((p) => (
-          <div className="pipeline-row" key={p._id} onClick={() => openWorkspace(p._id)}>
-            <div>
-              <div style={{ fontSize: 12, fontWeight: 600 }}>{p.title}</div>
-              <div style={{ fontSize: 10.5, color: 'var(--txt2)', marginTop: 1 }}>
-                {p.org} · <span style={{ color: 'var(--txt3)' }}>{p.reviewer}</span>
+        {proposals.map((p) => {
+          const action = nextAction(p);
+          return (
+            <div className="pipeline-row" key={p._id} onClick={() => openProposal(p)}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600 }}>{p.title}</div>
+                <div style={{ fontSize: 10.5, color: 'var(--txt2)', marginTop: 1 }}>
+                  {p.org} · <span style={{ color: 'var(--txt3)' }}>{p.reviewer}</span>
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: confColor(p.overallConfidence) }}>
+                  {p.overallConfidence ? `${p.overallConfidence}%` : '—'}
+                </div>
+                {!!p.overallConfidence && (
+                  <div className="score-bar"><div className="score-fill" style={{ width: `${p.overallConfidence}%`, background: confBarColor(p.overallConfidence) }} /></div>
+                )}
+              </div>
+              <div>
+                {p.flaggedCount ? <span className="badge b-flag">{p.flaggedCount}</span> : <span style={{ color: 'var(--txt3)', fontSize: 11 }}>—</span>}
+              </div>
+              <div><span className={`badge ${STATUS_BADGE[p.status] || 'b-new'}`}>{p.status}</span></div>
+              <div style={{ fontSize: 11, color: p.status === 'Finalised' ? 'var(--green)' : 'var(--txt2)' }}>
+                {p.deadline ? new Date(p.deadline).toLocaleDateString() : '—'}
+              </div>
+              <div>
+                <button
+                  className="btn btn-sm"
+                  style={{ fontSize: 10.5 }}
+                  onClick={(e) => { e.stopPropagation(); openProposal(p); }}
+                >
+                  {action.icon}{action.label}
+                </button>
               </div>
             </div>
-            <div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: confColor(p.overallConfidence) }}>
-                {p.overallConfidence ? `${p.overallConfidence}%` : '—'}
-              </div>
-              {!!p.overallConfidence && (
-                <div className="score-bar"><div className="score-fill" style={{ width: `${p.overallConfidence}%`, background: confBarColor(p.overallConfidence) }} /></div>
-              )}
-            </div>
-            <div>
-              {p.flaggedCount ? <span className="badge b-flag">{p.flaggedCount}</span> : <span style={{ color: 'var(--txt3)', fontSize: 11 }}>—</span>}
-            </div>
-            <div><span className={`badge ${STATUS_BADGE[p.status] || 'b-new'}`}>{p.status}</span></div>
-            <div style={{ fontSize: 11, color: p.status === 'Finalised' ? 'var(--green)' : 'var(--txt2)' }}>
-              {p.deadline ? new Date(p.deadline).toLocaleDateString() : '—'}
-            </div>
-            <div>
-              <button className="btn btn-sm" style={{ fontSize: 10.5 }} onClick={(e) => { e.stopPropagation(); openWorkspace(p._id); }}>
-                <SearchIcon size={11} />View
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {showWizard && <UploadRfpWizard onClose={() => setShowWizard(false)} />}
+      {resumeId && <UploadRfpWizard resumeProposalId={resumeId} onClose={() => setResumeId(null)} />}
     </div>
   );
 }

@@ -61,7 +61,7 @@ svg{display:inline-block;vertical-align:middle;flex-shrink:0}
 .b-flag{background:#FDE8E8;color:#7E2020}
 .b-pending{background:var(--purple-bg);color:var(--purple-txt)}
 
-.btn{border:1px solid var(--border2);background:var(--white);border-radius:var(--r-sm);padding:5px 12px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--txt1);font-family:var(--font);transition:background .12s,border-color .12s,box-shadow .12s;line-height:1.4;white-space:nowrap}
+.btn{text-decoration:none;border:1px solid var(--border2);background:var(--white);border-radius:var(--r-sm);padding:5px 12px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--txt1);font-family:var(--font);transition:background .12s,border-color .12s,box-shadow .12s;line-height:1.4;white-space:nowrap}
 .btn:hover{background:var(--bg2);box-shadow:var(--sh-sm)}
 .btn-primary{background:var(--navy);color:#fff;border-color:var(--navy)}
 .btn-primary:hover{background:var(--blue);border-color:var(--blue)}

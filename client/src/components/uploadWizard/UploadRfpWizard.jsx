@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { X, UploadCloud, FileCheck2, FileSpreadsheet, Send, Clock, ListChecks } from 'lucide-react';
@@ -28,6 +28,20 @@ export default function UploadRfpWizard({ onClose }) {
   const queryClient = useQueryClient();
 
   const isXlsx = /\.xlsx$/i.test(file?.name || '');
+  const isPdf = /\.pdf$/i.test(file?.name || '');
+
+  // Local preview so the document can be checked before it's sent anywhere.
+  // Revoked on change/unmount — object URLs leak the file until released.
+  const [previewUrl, setPreviewUrl] = useState('');
+  useEffect(() => {
+    if (!file || !/\.pdf$/i.test(file.name)) {
+      setPreviewUrl('');
+      return undefined;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   const uploadMutation = useMutation({
     mutationFn: (formData) => uploadRfp(formData, setProgress),
@@ -185,6 +199,41 @@ export default function UploadRfpWizard({ onClose }) {
                   accept=".pdf,.doc,.docx,.xlsx"
                   onChange={(e) => setFile(e.target.files?.[0] || null)}
                 />
+
+                {previewUrl && (
+                  <div
+                    style={{
+                      marginTop: 10,
+                      border: '1px solid var(--border2)',
+                      borderRadius: 'var(--r-sm)',
+                      overflow: 'hidden'
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: 10.5, color: 'var(--txt2)', padding: '6px 9px',
+                        background: 'var(--bg2)', borderBottom: '1px solid var(--border)'
+                      }}
+                    >
+                      Check this is the right document before uploading
+                    </div>
+                    <iframe
+                      src={`${previewUrl}#toolbar=0&navpanes=0&view=FitH`}
+                      title={file.name}
+                      style={{ width: '100%', height: 280, border: 'none', display: 'block' }}
+                    />
+                  </div>
+                )}
+
+                {file && !isPdf && !isXlsx && (
+                  <div className="callout warn" style={{ marginTop: 10, marginBottom: 0 }}>
+                    <div>
+                      The analysis only starts when a <strong>PDF</strong> lands in the folder. Word documents
+                      aren&apos;t converted automatically — save this as a PDF first, or upload the .xlsx
+                      version and we&apos;ll convert it for you.
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

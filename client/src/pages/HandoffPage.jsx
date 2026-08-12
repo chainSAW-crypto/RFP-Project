@@ -10,6 +10,7 @@ import {
 import { useToast } from '../context/ToastContext';
 import PipelineLane from '../components/handoff/PipelineLane';
 import PasteResultsPanel from '../components/handoff/PasteResultsPanel';
+import DocumentPreview from '../components/handoff/DocumentPreview';
 
 function formatElapsed(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -153,7 +154,15 @@ export default function HandoffPage() {
               {proposal.org} · {proposal.rfpFileName}
             </div>
           </div>
-          <span className={`badge ${imported ? 'b-fin' : sent ? 'b-gen' : 'b-pending'}`}>{proposal.status}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <span className={`badge ${imported ? 'b-fin' : sent ? 'b-gen' : 'b-pending'}`}>{proposal.status}</span>
+            {imported && (
+              <button className="btn btn-primary btn-sm" onClick={() => navigate(`/proposals/${id}/compliance`)}>
+                Compliance review
+                <ArrowRight size={12} />
+              </button>
+            )}
+          </div>
         </div>
 
         <div style={{ fontSize: 11.5, color: 'var(--txt3)', margin: '10px 0 18px', lineHeight: 1.6 }}>
@@ -243,6 +252,15 @@ export default function HandoffPage() {
               </div>
             </div>
           )}
+
+          {/* Check it's the right document before it goes anywhere — collapsed
+              once sent, since by then it's a record rather than a decision. */}
+          <DocumentPreview
+            url={rfpFileUrl(proposal)}
+            filename={proposal.handoffFileName || proposal.rfpFileName}
+            defaultOpen={!sent}
+            height={sent ? 300 : 440}
+          />
 
           {!sent && (
             <details style={{ marginTop: 11 }}>

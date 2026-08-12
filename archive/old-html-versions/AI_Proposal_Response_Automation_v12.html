@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AI Proposal Response Automation — Sectona</title>
+<script src="https://unpkg.com/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<style>
+:root{
+  --navy:#1A3A5C;--navy2:#0D1F38;--blue:#1A6DB5;--blue-l:#3EA8F5;--blue-xl:#E8F4FD;
+  --green:#2A6325;--green-bg:#EAF5E4;--green-txt:#1B4818;
+  --amber:#7A4A0A;--amber-bg:#FEF0D7;--amber-txt:#5A3207;
+  --red:#7E2020;--red-bg:#FDF0F0;--red-txt:#5E1515;
+  --orange:#E65100;--orange-bg:#FFF3E0;--orange-txt:#7B3200;
+  --purple:#4A3BAA;--purple-bg:#EEEDFE;--purple-txt:#2E2580;
+  --bg:#EDF1F7;--white:#ffffff;--border:#DDE4EE;--border2:#C5CDD9;
+  --txt1:#12203A;--txt2:#4F5E78;--txt3:#8B97AB;--bg2:#F3F6FB;
+  --r-sm:6px;--r-md:10px;--r-lg:14px;
+  --font:'Segoe UI',-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+  --sh-sm:0 1px 4px rgba(14,30,70,.07);
+  --sh-md:0 3px 14px rgba(14,30,70,.10);
+  --sh-lg:0 8px 32px rgba(14,30,70,.14);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--txt1)}
+svg{display:inline-block;vertical-align:middle;flex-shrink:0}
+
+/*── SHELL ──*/
+.shell{border:1.5px solid var(--border2);border-radius:var(--r-lg);overflow:hidden;background:var(--white);max-width:1340px;margin:12px auto;min-height:calc(100vh - 24px);display:flex;flex-direction:column;box-shadow:var(--sh-lg)}
+
+/*── TOPBAR ──*/
+.topbar{background:linear-gradient(120deg,var(--navy2) 0%,var(--navy) 100%);display:flex;align-items:center;justify-content:space-between;padding:0 18px;height:48px;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,.06)}
+.topbar-l{display:flex;align-items:center;gap:10px}
+.topbar-brand{color:#fff;font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+.topbar-sub{color:rgba(255,255,255,.4);font-size:10.5px;padding:2px 9px;border-radius:20px;border:1px solid rgba(255,255,255,.16)}
+.topbar-r{display:flex;align-items:center;gap:13px}
+.topbar-icon{color:rgba(255,255,255,.6);cursor:pointer;transition:color .15s;display:flex;align-items:center}
+.topbar-icon:hover{color:#fff}
+.av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--blue-l),var(--blue));display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;box-shadow:0 2px 6px rgba(26,109,181,.4)}
+
+/*── BODY ──*/
+.body{display:flex;flex:1;min-height:0}
+
+/*── SIDEBAR ──*/
+.sidebar{width:190px;background:var(--navy2);display:flex;flex-direction:column;padding:10px 0;flex-shrink:0;border-right:1px solid rgba(255,255,255,.04)}
+.sb-head{padding:12px 16px 12px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:8px}
+.sb-product{color:#fff;font-size:12px;font-weight:700;letter-spacing:.01em}
+.sb-env{color:rgba(255,255,255,.3);font-size:10px;margin-top:2px}
+.ni{display:flex;align-items:center;gap:9px;padding:9px 16px;cursor:pointer;color:rgba(255,255,255,.48);font-size:12px;transition:background .14s,color .14s;user-select:none;position:relative;margin:1px 6px;border-radius:var(--r-sm)}
+.ni:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.82)}
+.ni.ac{background:rgba(62,168,245,.18);color:#fff;font-weight:600;box-shadow:inset 2.5px 0 0 var(--blue-l)}
+.ni .bdg{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:700;padding:1px 6px;border-radius:10px;background:#A0550A;color:#fff}
+.ns{padding:8px 16px 3px;color:rgba(255,255,255,.2);font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.sb-bot{margin-top:auto;padding:10px 14px;border-top:1px solid rgba(255,255,255,.07)}
+.sb-bot-label{font-size:10px;color:rgba(255,255,255,.25);line-height:1.6}
+.sb-active-pill{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:9px;background:rgba(46,107,40,.35);color:#98d98a;padding:2px 8px;border-radius:10px;border:1px solid rgba(98,193,83,.25)}
+
+/*── MAIN ──*/
+.main{flex:1;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.tab-bar{display:flex;background:var(--white);border-bottom:1px solid var(--border);padding:0 14px;flex-shrink:0;overflow-x:auto;box-shadow:0 1px 3px rgba(14,30,70,.04)}
+.tab{padding:11px 14px;font-size:11.5px;cursor:pointer;color:var(--txt2);border-bottom:2.5px solid transparent;display:flex;align-items:center;gap:7px;white-space:nowrap;transition:color .14s,border-color .14s;user-select:none}
+.tab:hover{color:var(--blue)}
+.tab.ac{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.screen{flex:1;overflow:hidden}
+
+/*── BADGES ──*/
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:5px;font-size:10px;font-weight:700;flex-shrink:0}
+.b-gen{background:#DFF0FB;color:#0E5A9A}
+.b-rev{background:var(--amber-bg);color:var(--amber-txt)}
+.b-fin{background:var(--green-bg);color:var(--green-txt)}
+.b-new{background:var(--blue-xl);color:var(--blue)}
+.b-flag{background:#FDE8E8;color:#7E2020}
+.b-pending{background:var(--purple-bg);color:var(--purple-txt)}
+
+/*── BUTTONS ──*/
+.btn{border:1px solid var(--border2);background:var(--white);border-radius:var(--r-sm);padding:5px 12px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--txt1);font-family:var(--font);transition:background .12s,border-color .12s,box-shadow .12s;line-height:1.4;white-space:nowrap}
+.btn:hover{background:var(--bg2);box-shadow:var(--sh-sm)}
+.btn-primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn-primary:hover{background:var(--blue);border-color:var(--blue)}
+.btn-success{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-success:hover{background:#1f4a1c}
+.btn-export{background:var(--purple);color:#fff;border-color:var(--purple)}
+.btn-export:hover{background:#362d87}
+.btn-warn{background:#A0550A;color:#fff;border-color:#A0550A}
+.btn-warn:hover{background:#8B4408}
+.btn-danger{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-danger:hover{background:#641919}
+.btn-sm{padding:4px 10px;font-size:11px}
+
+/*── CONFIDENCE ──*/
+.conf-hi{background:var(--green-bg);border-left:3px solid #3A9030;padding:9px 12px;margin-bottom:8px;font-size:11.5px;color:var(--green-txt);line-height:1.65;border-radius:0 var(--r-sm) var(--r-sm) 0}
+.conf-med{background:var(--amber-bg);border-left:3px solid #C48010;padding:9px 12px;margin-bottom:8px;font-size:11.5px;color:var(--amber-txt);line-height:1.65;border-radius:0 var(--r-sm) var(--r-sm) 0}
+.conf-lo{background:var(--red-bg);border-left:3px solid var(--red);padding:9px 12px;margin-bottom:8px;font-size:11.5px;color:var(--red-txt);line-height:1.65;border-radius:0 var(--r-sm) var(--r-sm) 0}
+.conf-flag{background:var(--orange-bg);border-left:3px solid var(--orange);padding:9px 12px;margin-bottom:8px;font-size:11.5px;color:var(--orange-txt);line-height:1.65;border-radius:0 var(--r-sm) var(--r-sm) 0}
+.pct{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;display:inline-flex;align-items:center;gap:3px}
+.pct-hi{background:var(--green-bg);color:var(--green-txt)}
+.pct-med{background:var(--amber-bg);color:var(--amber-txt)}
+.pct-lo{background:var(--red-bg);color:var(--red-txt)}
+
+/*── KPI CARDS ──*/
+.kpi{background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);padding:14px 16px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--sh-sm);position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kpi-color,var(--blue))}
+.kpi-v{font-size:28px;font-weight:700;line-height:1;color:var(--kpi-color,var(--txt1));margin-top:4px}
+.kpi-l{font-size:10.5px;color:var(--txt2)}
+.kpi-trend{font-size:10px;display:flex;align-items:center;gap:3px;margin-top:3px}
+
+/*── PANEL HEADER ──*/
+.ph{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--white);flex-shrink:0}
+.ph-title{font-size:12px;font-weight:600;color:var(--txt1);display:flex;align-items:center;gap:7px}
+
+/*── PIPELINE TABLE ──*/
+.pipeline-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 90px 90px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);font-size:11.5px;cursor:pointer;transition:background .12s}
+.pipeline-row:hover{background:var(--bg2)}
+.pipeline-row:last-child{border-bottom:none}
+.pipeline-hdr{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 90px 90px;padding:8px 14px;background:var(--bg2);border-bottom:1px solid var(--border);font-size:10px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em}
+
+/*── SCORE BAR ──*/
+.score-bar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:4px;width:80px}
+.score-fill{height:100%;border-radius:3px}
+
+/*── WORKFLOW ──*/
+.wf-step{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;min-width:0}
+.wf-circle{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 10px rgba(14,30,70,.12);border:1.5px solid rgba(14,30,70,.07);transition:transform .18s,box-shadow .18s}.wf-circle:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(14,30,70,.16)}
+.wf-label{font-size:9.5px;text-align:center;color:var(--txt2);line-height:1.35;font-weight:600;max-width:68px}
+.wf-line{flex:1;height:1.5px;background:linear-gradient(90deg,var(--border2),var(--border));margin-bottom:32px;min-width:8px}
+
+/*── UPLOAD ──*/
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--r-md);padding:30px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:var(--bg2)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:var(--blue-xl)}
+.upload-zone.has-file{border-style:solid;border-color:var(--green);background:var(--green-bg)}
+
+/*── CHIPS ──*/
+.src-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;background:var(--purple-bg);color:var(--purple-txt);border-radius:4px;padding:2px 8px;font-weight:600;margin-right:4px}
+.spec-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;background:var(--green-bg);color:var(--green-txt);border-radius:4px;padding:2px 8px;font-weight:600;margin-right:4px}
+
+/*── MODAL ──*/
+.modal-overlay{position:fixed;inset:0;background:rgba(8,16,40,.55);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:1000}
+.modal-overlay.open{display:flex}
+.modal{background:var(--white);border-radius:var(--r-lg);width:640px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);display:flex;flex-direction:column;box-shadow:0 32px 100px rgba(0,0,0,.25);overflow:hidden;animation:slideup .22s ease}
+@keyframes slideup{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-title{font-size:15px;font-weight:700;color:var(--txt1);display:flex;align-items:center;gap:9px}
+.modal-close{cursor:pointer;color:var(--txt3);padding:5px;border-radius:6px;border:none;background:none;display:flex;align-items:center;transition:background .12s,color .12s}
+.modal-close:hover{background:var(--bg2);color:var(--txt1)}
+.modal-body{flex:1;overflow-y:auto;padding:20px}
+.modal-ftr{padding:12px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:var(--bg2)}
+
+/*── STEP BAR ──*/
+.step-bar{display:flex;align-items:center;padding:16px 22px 4px;flex-shrink:0}
+.step-item{display:flex;align-items:center;flex:1}
+.step-col{display:flex;flex-direction:column;align-items:center}
+.step-circle{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;border:2px solid var(--border2);color:var(--txt3);background:var(--white);transition:all .2s}
+.step-circle.done{background:var(--green);border-color:var(--green);color:#fff}
+.step-circle.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.step-lbl{font-size:10px;color:var(--txt3);margin-top:4px;white-space:nowrap}
+.step-lbl.active{color:var(--navy);font-weight:600}
+.step-lbl.done{color:var(--green)}
+.step-line{flex:1;height:2px;background:var(--border);margin:0 5px;margin-bottom:16px;transition:background .2s}
+.step-line.done{background:var(--green)}
+
+/*── FORM ──*/
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.form-row.single{grid-template-columns:1fr}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-label{font-size:11.5px;font-weight:600;color:var(--txt1)}
+.form-label small{font-weight:400;color:var(--txt3)}
+.form-input{border:1px solid var(--border2);border-radius:var(--r-sm);padding:7px 10px;font-size:12px;font-family:var(--font);color:var(--txt1);background:var(--white);transition:border-color .15s,box-shadow .15s;outline:none;width:100%}
+.form-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,109,181,.1)}
+
+/*── GEN STEPS ──*/
+.gen-step{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-bottom:1px solid var(--border)}
+.gen-step:last-child{border-bottom:none}
+.gen-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.gen-dot.done{background:var(--green)}
+.gen-dot.running{background:var(--blue);animation:pulse 1.1s infinite}
+.gen-dot.wait{background:var(--border2)}
+.gen-dot.flag{background:var(--orange)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.gen-label{font-size:12px;font-weight:600}
+.gen-label.done{color:var(--green-txt)}
+.gen-label.running{color:var(--blue)}
+.gen-label.wait{color:var(--txt3)}
+.gen-label.flag{color:var(--orange)}
+.gen-sub{font-size:10.5px;color:var(--txt3);margin-top:2px;line-height:1.45}
+
+/*── MATCH CARDS ──*/
+.match-card{border:1px solid var(--border);border-radius:var(--r-md);padding:11px 13px;margin-bottom:8px;background:var(--white);display:flex;gap:12px;align-items:flex-start;box-shadow:var(--sh-sm)}
+.match-icon{min-width:44px;height:44px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/*── REVIEW CARDS ──*/
+.rev-card{background:var(--white);border-radius:var(--r-md);overflow:hidden;border:1px solid var(--border);margin-bottom:10px;box-shadow:var(--sh-sm)}
+.rev-card-hdr{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg2)}
+.rev-two-col{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border)}
+.rev-col-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--txt2);margin-bottom:8px;display:flex;align-items:center;gap:5px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+.rev-req-col{padding:12px 14px;background:var(--bg2);border-right:1px solid var(--border)}
+.rev-ai-col{padding:12px 14px;background:var(--white)}
+.rev-actions{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--border);background:var(--bg2);align-items:center}
+.flag-box{background:var(--orange-bg);border:1px solid #FFBA7A;border-radius:var(--r-sm);padding:10px 12px;font-size:11px;color:var(--orange-txt);display:flex;gap:8px;align-items:flex-start}
+
+/*── EDIT AREA ──*/
+.edit-area{width:100%;border:1px solid var(--border2);border-radius:var(--r-sm);font-size:11.5px;padding:8px 10px;font-family:var(--font);background:var(--white);color:var(--txt1);resize:none;line-height:1.6;outline:none;margin-top:8px}
+.edit-area:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,109,181,.1)}
+
+/*── TOAST ──*/
+.toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:#fff;padding:11px 18px;border-radius:var(--r-md);font-size:12px;display:flex;align-items:center;gap:9px;box-shadow:var(--sh-lg);z-index:2000;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;transform:translateY(10px)}
+.toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+
+/*── CALLOUT ──*/
+.callout{display:flex;gap:10px;background:var(--blue-xl);border-radius:var(--r-sm);padding:10px 13px;font-size:11.5px;color:#0B4380;margin-bottom:14px;line-height:1.55;border:1px solid #BDD9F4}
+.callout.warn{background:var(--orange-bg);color:var(--orange-txt);border-color:#FFD54F}
+.callout.success{background:var(--green-bg);color:var(--green-txt);border-color:#9ACC85}
+
+/*── REF CARD ──*/
+.ref-card{border:1px solid var(--border);border-radius:var(--r-md);background:var(--white);padding:9px 11px;margin-bottom:7px;cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.ref-card:hover{border-color:var(--border2);box-shadow:var(--sh-sm)}
+
+/*── LEGEND BAR ──*/
+.legend{display:flex;gap:14px;align-items:center;padding:8px 14px;background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--txt2)}
+.leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+/*── MISS REQ ──*/
+.miss-req{background:var(--orange-bg);border:1px solid #FFD54F;border-radius:var(--r-md);padding:12px 14px;margin-bottom:8px;display:flex;gap:11px;align-items:flex-start;font-size:11px;color:var(--orange-txt);box-shadow:var(--sh-sm)}
+
+/*── SEC NAV ──*/
+.sec-nav-item{padding:7px 10px;border-radius:var(--r-sm);cursor:pointer;font-size:11.5px;margin-bottom:2px;display:flex;align-items:center;justify-content:space-between;transition:background .12s}
+.sec-nav-item:hover{background:var(--bg2)}
+.sec-nav-item.ac{background:var(--blue-xl);color:var(--blue);font-weight:600}
+
+
+/*── QUESTIONNAIRE OUTPUT TABLE ──*/
+.q-table{width:100%;border-collapse:collapse;font-size:11.5px;background:var(--white)}
+.q-table thead tr{background:var(--navy2);color:#fff}
+.q-table thead th{padding:9px 12px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;border-right:1px solid rgba(255,255,255,.1)}
+.q-table thead th:last-child{border-right:none}
+.q-table tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+.q-table tbody tr:hover{background:var(--bg2)}
+.q-table tbody tr:last-child{border-bottom:none}
+.q-table td{padding:10px 12px;vertical-align:top;border-right:1px solid var(--border)}
+.q-table td:last-child{border-right:none}
+.q-num{font-size:10px;font-weight:700;color:var(--txt3);white-space:nowrap}
+.q-text{font-size:11.5px;color:var(--txt1);line-height:1.55;font-weight:500}
+.q-sub{font-size:10px;color:var(--txt3);margin-top:2px}
+.resp-yes{display:inline-flex;align-items:center;gap:4px;padding:3px 11px;border-radius:5px;font-size:11px;font-weight:700;background:var(--green-bg);color:var(--green-txt);border:1px solid #9ACC85;white-space:nowrap}
+.resp-no{display:inline-flex;align-items:center;gap:4px;padding:3px 11px;border-radius:5px;font-size:11px;font-weight:700;background:var(--red-bg);color:var(--red-txt);border:1px solid #F0AAAA;white-space:nowrap}
+.resp-partial{display:inline-flex;align-items:center;gap:4px;padding:3px 11px;border-radius:5px;font-size:11px;font-weight:700;background:var(--amber-bg);color:var(--amber-txt);border:1px solid #F2C070;white-space:nowrap}
+.url-ref{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--blue);text-decoration:none;padding:2px 6px;border-radius:4px;border:1px solid var(--border2);background:var(--bg2);cursor:pointer;white-space:nowrap;transition:background .12s}
+.url-ref:hover{background:var(--blue-xl);border-color:var(--blue)}
+.url-na{font-size:10.5px;color:var(--txt3)}
+
+/*── KB FEEDBACK BANNER ──*/
+.kb-banner{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#0D1F38 0%,#1A3A5C 100%);border-radius:var(--r-sm);padding:10px 14px;margin-top:8px}
+.kb-banner-txt{flex:1;font-size:11px;color:rgba(255,255,255,.85);line-height:1.4}
+.kb-banner-lbl{font-size:10px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;margin-bottom:1px}
+
+/*── YES/NO/PARTIAL TOGGLE ──*/
+.ynp-group{display:inline-flex;border:1px solid var(--border2);border-radius:6px;overflow:hidden;flex-shrink:0}
+.ynp-btn{padding:3px 10px;font-size:10.5px;font-weight:600;cursor:pointer;border:none;background:var(--white);color:var(--txt3);transition:background .12s,color .12s;font-family:var(--font)}
+.ynp-btn:hover{background:var(--bg2)}
+.ynp-btn.y.active{background:var(--green-bg);color:var(--green-txt)}
+.ynp-btn.n.active{background:var(--red-bg);color:var(--red-txt)}
+.ynp-btn.p.active{background:var(--amber-bg);color:var(--amber-txt)}
+
+/*── SCROLLBAR ──*/
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#C5CDD8;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#b0bac8}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toast-msg"></span></div>
+
+<!-- UPLOAD RFP MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+<div class="modal">
+  <div class="modal-hdr">
+    <div class="modal-title"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload RFP &amp; Generate Proposal</div>
+    <button class="modal-close" onclick="closeModal()"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
+  <div class="step-bar" id="step-bar"></div>
+  <div class="modal-body" id="modal-body"></div>
+  <div class="modal-ftr">
+    <span style="font-size:10.5px;color:var(--txt3)" id="modal-ftr-info"></span>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-sm" id="btn-back" onclick="modalBack()" style="display:none"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back</button>
+      <button class="btn btn-primary btn-sm" id="btn-next" onclick="modalNext()">Next <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- SHELL -->
+<div class="shell">
+
+  <div class="topbar">
+    <div class="topbar-l">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span class="topbar-brand">AI Proposal Response Automation</span>
+      <span class="topbar-sub">Sectona · Enterprise</span>
+    </div>
+    <div class="topbar-r">
+      
+      
+      <div class="av">SH</div>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sb-head">
+        <div class="sb-product">Proposal Automation</div>
+        <div class="sb-env">Sectona · Sales Ops</div>
+      </div>
+      <div class="ni ac" id="n0" onclick="showScreen(0)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard<span class="bdg">3</span></div>
+      <div class="ni"    id="n1" onclick="showScreen(1)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>AI Workspace</div>
+      <div class="ni"    id="n2" onclick="showScreen(2)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Section Review</div>
+      <div class="ni"    id="n3" onclick="showScreen(3)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>Flag Queue</div>
+      <div class="ns">Workflow</div>
+      <div class="ni" onclick="showToast('Approvals module coming soon')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Approvals</div>
+      
+      <div class="ns">Knowledge</div>
+      <div class="ni" id="n4" onclick="showScreen(4)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Master Proposals</div>
+      <div class="ni" id="n5" onclick="showScreen(5)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>Fine-Tuning Q&amp;A</div>
+      
+      
+      <div class="sb-bot">
+        <div class="sb-bot-label">Sectona Specs v5.4</div>
+        <div class="sb-active-pill"><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0"><circle cx="12" cy="12" r="7"/></svg>Active &middot; 75 capabilities</div>
+      </div>
+    </div>
+
+    <div class="main">
+      
+
+      <div class="screen">
+
+        <!-- ══ SCREEN 0: DASHBOARD ══ -->
+        <div id="s0" style="padding:16px;display:block;overflow-y:auto;height:100%">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px">
+            <div>
+              <div style="font-size:16px;font-weight:700;color:var(--txt1)">Proposal Pipeline</div>
+              <div style="font-size:11px;color:var(--txt2);margin-top:3px">AI-generated proposals from uploaded client RFPs · matched against Sectona Specs + historical proposals</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openModal()"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload RFP</button>
+          </div>
+
+          <!-- Workflow visual -->
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);padding:16px 20px;margin-bottom:14px;box-shadow:var(--sh-sm)">
+            <div style="font-size:10px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px">AI Pipeline</div>
+                        <div style="display:flex;align-items:center;padding:6px 0">
+              <div class="wf-step"><div class="wf-circle" style="background:#E3F0FB;border-color:#BDD9F4"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A6DB5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div><div class="wf-label">Upload RFP</div></div>
+              <div class="wf-line"></div>
+              <div class="wf-step"><div class="wf-circle" style="background:#EEEDFE;border-color:#C8C4F6"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A3BAA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="12" y1="7" x2="12" y2="17"/></svg></div><div class="wf-label">Extract Requirements</div></div>
+              <div class="wf-line"></div>
+              <div class="wf-step"><div class="wf-circle" style="background:#EAF5E4;border-color:#B2D9A8"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A6325" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div><div class="wf-label">Retrieve Company Data</div></div>
+              <div class="wf-line"></div>
+              <div class="wf-step"><div class="wf-circle" style="background:#FEF0D7;border-color:#F2C070"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C48010" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg></div><div class="wf-label">Match Specs &amp; History</div></div>
+              <div class="wf-line"></div>
+              <div class="wf-step"><div class="wf-circle" style="background:#E3F0FB;border-color:#BDD9F4"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A6DB5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg></div><div class="wf-label">Draft Proposal</div></div>
+              <div class="wf-line"></div>
+              <div class="wf-step"><div class="wf-circle" style="background:#FDF0F0;border-color:#F0AAAA"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7E2020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></div><div class="wf-label">Flag Missing Areas</div></div>
+              <div class="wf-line"></div>
+              <div class="wf-step"><div class="wf-circle" style="background:#EEEDFE;border-color:#C8C4F6"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A3BAA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg></div><div class="wf-label">Human Review</div></div>
+              <div class="wf-line"></div>
+              <div class="wf-step"><div class="wf-circle" style="background:#EAF5E4;border-color:#B2D9A8"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A6325" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l3 3 3-3"/><line x1="12" y1="12" x2="12" y2="18"/></svg></div><div class="wf-label">Final Export</div></div>
+            </div>
+          </div>
+
+          <!-- KPIs -->
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px">
+            <div class="kpi" style="--kpi-color:var(--txt1)"><div class="kpi-v">14</div><div class="kpi-l">Total Proposals</div><div class="kpi-trend" style="color:var(--green)"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>+3 this week</div></div>
+            <div class="kpi" style="--kpi-color:var(--blue)"><div class="kpi-v">3</div><div class="kpi-l">Generating</div><div class="kpi-trend" style="color:var(--txt3)">Processing RFPs now</div></div>
+            <div class="kpi" style="--kpi-color:#C48010"><div class="kpi-v">4</div><div class="kpi-l">Needs Review</div><div class="kpi-trend" style="color:#C48010"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Pending input</div></div>
+            <div class="kpi" style="--kpi-color:var(--red)"><div class="kpi-v">7</div><div class="kpi-l">Flagged Items</div><div class="kpi-trend" style="color:var(--red)"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>Unmatched reqs</div></div>
+            <div class="kpi" style="--kpi-color:var(--green)"><div class="kpi-v">5</div><div class="kpi-l">Finalised</div><div class="kpi-trend" style="color:var(--green)"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Exported &amp; sent</div></div>
+          </div>
+
+          <!-- AI rule callout -->
+          <div class="callout warn" style="margin-bottom:14px">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C48010" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <div><strong>Zero Hallucination Policy:</strong> The system only fills information confidently supported by Sectona Specs or verified historical proposals. Unmatched or uncertain requirements are <strong>flagged for manual review — never invented</strong>. All generated content is traceable to its source.</div>
+          </div>
+
+          <!-- Pipeline table -->
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-sm)">
+            <div class="ph">
+              <span class="ph-title"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--txt2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>All Proposal Responses</span>
+              <div style="display:flex;gap:6px;align-items:center">
+                <input id="dash-search" oninput="filterDash()" placeholder="Search proposals…" style="border:1px solid var(--border2);border-radius:var(--r-sm);padding:4px 9px;font-size:11px;font-family:var(--font);outline:none;width:160px;transition:border-color .15s" onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor=''"/>
+                <button class="btn btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>Filter</button>
+                <button class="btn btn-primary btn-sm" onclick="openModal()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload RFP</button>
+              </div>
+            </div>
+            <div class="pipeline-hdr"><span>Proposal / Client</span><span>Confidence</span><span>Flagged</span><span>Status</span><span>Deadline</span><span>Action</span></div>
+            <div id="pipeline-rows"></div>
+          </div>
+        </div><!-- /s0 -->
+
+        <!-- ══ SCREEN 1: AI WORKSPACE ══ -->
+        <div id="s1" style="display:none;height:100%;flex-direction:column">
+          <div class="legend">
+            <span style="font-size:11px;font-weight:700;color:var(--txt1);margin-right:4px">Confidence:</span>
+            <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>High ≥85% — auto-accepted</div>
+            <div class="leg-item"><div class="leg-dot" style="background:#C48010"></div>Medium 60–84% — needs review</div>
+            <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div>Low 40–59% — manual required</div>
+            <div class="leg-item"><div class="leg-dot" style="background:var(--orange)"></div>Flagged — unmatched capability</div>
+            <div style="margin-left:auto;display:flex;gap:5px">
+              <button class="btn btn-sm" onclick="showScreen(3)"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>View flags</button>
+              <button class="btn btn-sm" onclick="showScreen(2)"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Review all</button>
+              <button class="btn btn-export btn-sm" onclick="showToast('Exporting proposal as .docx…')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l3 3 3-3"/><line x1="12" y1="12" x2="12" y2="18"/></svg>Export .docx</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:215px 1fr 215px;flex:1;min-height:0">
+
+            <!-- Left: RFP info + section nav -->
+            <div style="border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--white)">
+              <div class="ph"><span class="ph-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--txt2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>RFP Details</span></div>
+              <div style="padding:12px;overflow-y:auto;flex:1;font-size:11.5px">
+                <div style="font-weight:700;font-size:13px;margin-bottom:2px" id="ws-rfp-title">PAM Procurement RFP</div>
+                <div style="color:var(--txt2);margin-bottom:2px" id="ws-rfp-org">BFSI Enterprise Client</div>
+                <div style="font-size:10px;color:var(--txt3);margin-bottom:6px">Uploaded 23 May 2026 · 48 requirements</div>
+                <div style="font-size:10px;background:var(--amber-bg);color:var(--amber-txt);padding:3px 9px;border-radius:4px;margin-bottom:12px;display:inline-flex;align-items:center;gap:4px;border:1px solid #F2C070"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>Deadline: 2 Jun 2026</div>
+
+                <div style="font-size:9.5px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px">Primary Source</div>
+                <div style="background:var(--green-bg);border:1px solid #9ACC85;border-radius:var(--r-sm);padding:7px 10px;font-size:11px;color:var(--green-txt);display:flex;align-items:center;gap:6px;margin-bottom:12px">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>SectonaSpecs.xlsx · Active
+                </div>
+
+                <div style="font-size:9.5px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px">Historical Proposals</div>
+                <div style="background:var(--purple-bg);border:1px solid #C0BAF0;border-radius:var(--r-sm);padding:7px 10px;font-size:11px;color:var(--purple-txt);display:flex;align-items:center;gap:6px;margin-bottom:14px">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>7 past proposals matched
+                </div>
+
+                <div style="font-size:9.5px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px">Proposal Sections</div>
+                <div id="ws-section-nav"></div>
+              </div>
+            </div>
+
+            <!-- Centre: Draft -->
+            <div style="display:flex;flex-direction:column;background:#FAFBFD">
+              <div class="ph">
+                <span class="ph-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--txt2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 0 1 3 3v.5a3 3 0 0 1-3 3 3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z"/><path d="M6.5 8.5A3.5 3.5 0 0 0 3 12c0 2.4 1.7 4.3 4 4.8"/><path d="M17.5 8.5A3.5 3.5 0 0 1 21 12c0 2.4-1.7 4.3-4 4.8"/><path d="M12 11a3 3 0 0 0-3 3v1"/><path d="M12 11a3 3 0 0 1 3 3v1"/><path d="M9 19h6"/><path d="M9 15v4"/><path d="M15 15v4"/></svg>AI-Generated Proposal Draft</span>
+                <button class="btn btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Regenerate section</button>
+              </div>
+              <div style="padding:13px;overflow-y:auto;flex:1" id="draft-pane"></div>
+              <div style="padding:10px 14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--white);flex-shrink:0">
+                <div style="font-size:11px;color:var(--txt2)">Overall confidence: <strong style="color:#C48010">74%</strong> · 12 sections · <span style="color:var(--red)">2 flagged</span> · <span style="color:#C48010">5 need review</span> · <span style="color:var(--green)">4 auto-accepted</span></div>
+                <div style="display:flex;gap:6px">
+                  <button class="btn btn-warn btn-sm" onclick="showScreen(3)"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>View flags</button>
+                  <button class="btn btn-success btn-sm" onclick="showToast('Submitted for approval')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Submit for approval</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Source matches -->
+            <div style="border-left:1px solid var(--border);display:flex;flex-direction:column;background:var(--white)">
+              <div class="ph">
+                <span class="ph-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--txt2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>Source Matches</span>
+                <span style="font-size:10.5px;color:var(--txt2)">RAG · 9 matched</span>
+              </div>
+              <div style="padding:12px;overflow-y:auto;flex:1">
+                <div style="font-size:9.5px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px">Sectona Specs</div>
+                <div id="spec-refs"></div>
+                <div style="font-size:9.5px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.07em;margin-top:12px;margin-bottom:7px">Historical Proposals</div>
+                <div id="hist-refs"></div>
+              </div>
+            </div>
+
+          </div>
+        </div><!-- /s1 -->
+
+        <!-- ══ SCREEN 2: SECTION REVIEW ══ -->
+        <div id="s2" style="display:none;height:100%">
+          <div style="display:grid;grid-template-columns:1fr 250px;height:100%">
+            <div style="display:flex;flex-direction:column;min-height:0">
+              <div class="ph">
+                <span class="ph-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--txt2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Section-by-Section Review</span>
+                <div style="display:flex;gap:5px">
+                  <span class="badge b-rev">5 pending</span>
+                  <button class="btn btn-success btn-sm" onclick="showToast('Accepted all high-confidence sections')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Accept all ≥85%</button>
+                </div>
+              </div>
+              <div style="overflow-y:auto;flex:1;padding:12px;display:flex;flex-direction:column" id="review-sections"></div>
+            </div>
+            <div style="border-left:1px solid var(--border);display:flex;flex-direction:column;background:var(--white)">
+              <div class="ph"><span class="ph-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--txt2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>Review Progress</span></div>
+              <div style="padding:13px;overflow-y:auto;flex:1">
+                <div style="text-align:center;padding:14px 0 16px">
+                  <div style="font-size:34px;font-weight:700;color:var(--txt1)">7<span style="font-size:17px;color:var(--txt2)">/12</span></div>
+                  <div style="font-size:11px;color:var(--txt2);margin-top:3px">sections reviewed</div>
+                  <div style="margin-top:10px;background:var(--border);border-radius:4px;height:6px;overflow:hidden"><div style="width:58%;height:100%;background:var(--green);border-radius:4px"></div></div>
+                </div>
+                <div style="border-top:1px solid var(--border);padding-top:10px">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--txt2)">Auto-accepted ≥85%</span><span style="color:var(--green);font-weight:700">4</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--txt2)">Edited by reviewer</span><span style="color:var(--blue);font-weight:700">3</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--txt2)">Pending review</span><span style="color:#C48010;font-weight:700">3</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--txt2)">Flagged / manual</span><span style="color:var(--red);font-weight:700">2</span></div>
+                </div>
+                <div style="margin-top:14px">
+                  <div style="font-size:11px;font-weight:600;color:var(--txt2);margin-bottom:7px">Confidence Distribution</div>
+                  <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px">
+                    <div style="flex:4;background:var(--green);border-radius:2px"></div>
+                    <div style="flex:5;background:#C48010;border-radius:2px"></div>
+                    <div style="flex:3;background:var(--red);border-radius:2px"></div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--txt3);margin-top:4px"><span>≥85% (4)</span><span>60–84% (5)</span><span>&lt;60% (3)</span></div>
+                </div>
+                <div style="margin-top:14px;display:flex;flex-direction:column;gap:7px">
+                  <button class="btn btn-export btn-sm" style="width:100%;justify-content:center" onclick="showToast('Exporting proposal as .docx…')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l3 3 3-3"/><line x1="12" y1="12" x2="12" y2="18"/></svg>Export as .docx</button>
+                  <button class="btn btn-success btn-sm" style="width:100%;justify-content:center" onclick="showToast('Submitted for final approval')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Finalise &amp; Submit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div><!-- /s2 -->
+
+        <!-- ══ SCREEN 3: FLAG QUEUE ══ -->
+        <div id="s3" style="display:none;height:100%;flex-direction:column">
+          <div class="ph">
+            <span class="ph-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--txt2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>Missing Capability Flag Queue</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="badge b-flag">7 flagged requirements</span>
+              <button class="btn btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>Filter by RFP</button>
+            </div>
+          </div>
+          <div style="padding:13px;overflow-y:auto;flex:1">
+            <div class="callout warn" style="margin-bottom:13px">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C48010" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              <div><strong>These requirements could not be confidently matched</strong> to Sectona Specs or any historical proposal. They are left blank in the draft and must be manually reviewed. Do not guess — leave blank or get product team input.</div>
+            </div>
+            <div id="flag-queue"></div>
+          </div>
+        </div><!-- /s3 -->
+
+
+        <!-- ══ SCREEN 4: MASTER PROPOSAL REPOSITORY ══ -->
+        <div id="s4" style="display:none;height:100%;flex-direction:column">
+          <div class="ph">
+            <span class="ph-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Master Proposal Repository</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input id="mp-search" oninput="filterMasterProposals()" placeholder="Search proposals&hellip;" style="border:1px solid var(--border2);border-radius:var(--r-sm);padding:4px 9px;font-size:11px;font-family:var(--font);outline:none;width:170px;transition:border-color .15s" onfocus="this.style.borderColor=&quot;var(--blue)&quot;" onblur="this.style.borderColor=&quot;&quot;"/>
+              <button class="btn btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>Filter</button>
+              <button class="btn btn-primary btn-sm" onclick="openMpModal()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add Master Proposal</button>
+            </div>
+          </div>
+          <div style="padding:14px;overflow-y:auto;flex:1;background:var(--bg)">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
+              <div class="kpi" style="--kpi-color:var(--navy)"><div class="kpi-v" style="font-size:22px" id="mp-kpi-total">6</div><div class="kpi-l">Total Master Proposals</div><div class="kpi-trend" style="color:var(--green)"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>All indexed</div></div>
+              <div class="kpi" style="--kpi-color:var(--blue)"><div class="kpi-v" style="font-size:22px" id="mp-kpi-default">1</div><div class="kpi-l">Default Template</div><div class="kpi-trend" style="color:var(--txt3)">Active in generation</div></div>
+              <div class="kpi" style="--kpi-color:var(--green)"><div class="kpi-v" style="font-size:22px" id="mp-kpi-active">4</div><div class="kpi-l">Active Sources</div><div class="kpi-trend" style="color:var(--txt3)">Used during retrieval</div></div>
+              <div class="kpi" style="--kpi-color:#C48010"><div class="kpi-v" style="font-size:22px" id="mp-kpi-archived">2</div><div class="kpi-l">Archived</div><div class="kpi-trend" style="color:var(--txt3)">Not used in generation</div></div>
+            </div>
+            <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);padding:14px 16px;margin-bottom:16px;box-shadow:var(--sh-sm)">
+              <div style="font-size:11px;font-weight:700;color:var(--txt1);margin-bottom:11px;display:flex;align-items:center;gap:6px"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>AI Generation Knowledge Sources</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+                <div style="border:1px solid #9ACC85;background:var(--green-bg);border-radius:var(--r-sm);padding:10px 12px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;font-weight:700;color:var(--green-txt)">Product Specifications</span><span style="font-size:9px;background:#2A6325;color:#fff;padding:1px 7px;border-radius:10px">Active</span></div>
+                  <div style="font-size:10px;color:var(--green-txt)">75 capabilities &middot; SectonaSpecs v5.4</div><div style="font-size:10px;color:var(--txt3);margin-top:3px">Last sync: 28 May 2026</div>
+                </div>
+                <div style="border:1px solid #C0BAF0;background:var(--purple-bg);border-radius:var(--r-sm);padding:10px 12px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;font-weight:700;color:var(--purple-txt)">Historical Proposals</span><span style="font-size:9px;background:var(--purple);color:#fff;padding:1px 7px;border-radius:10px">Active</span></div>
+                  <div style="font-size:10px;color:var(--purple-txt)">28 proposals indexed</div><div style="font-size:10px;color:var(--txt3);margin-top:3px">Last sync: 27 May 2026</div>
+                </div>
+                <div style="border:1px solid #BDD9F4;background:var(--blue-xl);border-radius:var(--r-sm);padding:10px 12px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;font-weight:700;color:var(--blue)">Master Proposals</span><span style="font-size:9px;background:var(--blue);color:#fff;padding:1px 7px;border-radius:10px">Active</span></div>
+                  <div style="font-size:10px;color:var(--blue)" id="mp-src-label">6 master documents &middot; 4 active</div><div style="font-size:10px;color:var(--txt3);margin-top:3px">Last sync: Today</div>
+                </div>
+                <div style="border:1px solid #F2C070;background:var(--amber-bg);border-radius:var(--r-sm);padding:10px 12px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;font-weight:700;color:var(--amber-txt)">Fine-Tuning Q&amp;A</span><span style="font-size:9px;background:#A0550A;color:#fff;padding:1px 7px;border-radius:10px">Active</span></div>
+                  <div style="font-size:10px;color:var(--amber-txt)">47 approved Q&amp;A entries</div><div style="font-size:10px;color:var(--txt3);margin-top:3px">Last sync: 29 May 2026</div>
+                </div>
+              </div>
+            </div>
+            <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-sm)">
+              <div style="background:var(--bg2);border-bottom:1px solid var(--border);display:grid;grid-template-columns:2.4fr 90px 130px 130px 90px 90px 140px;padding:8px 14px;font-size:10px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em">
+                <span>Proposal Name</span><span>Version</span><span>Industry</span><span>Product Line</span><span>Owner</span><span>Status</span><span>Actions</span>
+              </div>
+              <div id="mp-rows"></div>
+            </div>
+          </div>
+        </div><!-- /s4 -->
+
+        <!-- ══ SCREEN 5: FINE-TUNING Q&A ══ -->
+        <div id="s5" style="display:none;height:100%;flex-direction:column">
+          <div style="display:flex;background:var(--white);border-bottom:1px solid var(--border);padding:0 14px;flex-shrink:0;align-items:center">
+            <div class="tab ac" id="qa-t0" onclick="showQaTab(0)" style="font-size:11px"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>Browse Q&amp;A</div>
+            <div class="tab" id="qa-t1" onclick="showQaTab(1)" style="font-size:11px"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="16"/><line x1="8" x2="16" y1="12" y2="12"/></svg>Add New Entry</div>
+            <div class="tab" id="qa-t2" onclick="showQaTab(2)" style="font-size:11px"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Pending Approval</div>
+            <div style="margin-left:auto;display:flex;align-items:center;gap:7px;padding:6px 4px">
+              <span class="badge b-gen" id="qa-approved-badge">47 Approved</span>
+              <span class="badge b-rev" id="qa-pending-badge">3 Pending</span>
+            </div>
+          </div>
+          <div id="qa-s0" style="flex:1;overflow-y:auto;padding:14px;background:var(--bg)">
+            <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);padding:12px 14px;box-shadow:var(--sh-sm);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+              <input id="qa-search" oninput="filterQa()" placeholder="Search questions, answers, tags&hellip;" style="border:1px solid var(--border2);border-radius:var(--r-sm);padding:6px 11px;font-size:11.5px;font-family:var(--font);outline:none;flex:1;min-width:200px;transition:border-color .15s" onfocus="this.style.borderColor=&quot;var(--blue)&quot;" onblur="this.style.borderColor=&quot;&quot;"/>
+              <select id="qa-cat-filter" onchange="filterQa()" style="border:1px solid var(--border2);border-radius:var(--r-sm);padding:6px 10px;font-size:11px;font-family:var(--font);color:var(--txt1);background:var(--white);outline:none;cursor:pointer">
+                <option value="">All Categories</option>
+                <option>Authentication</option><option>Session Management</option><option>Integration</option>
+                <option>Compliance</option><option>Access Control</option><option>Encryption</option><option>Discovery</option>
+              </select>
+              <select id="qa-status-filter" onchange="filterQa()" style="border:1px solid var(--border2);border-radius:var(--r-sm);padding:6px 10px;font-size:11px;font-family:var(--font);color:var(--txt1);background:var(--white);outline:none;cursor:pointer">
+                <option value="">All Status</option><option>Approved</option><option>Draft</option>
+              </select>
+              <span style="font-size:10.5px;color:var(--txt3)" id="qa-count-label">Showing all entries</span>
+            </div>
+            <div id="qa-list" style="display:flex;flex-direction:column;gap:9px"></div>
+          </div>
+          <div id="qa-s1" style="display:none;flex:1;overflow-y:auto;padding:14px;background:var(--bg)">
+            <div style="max-width:760px;margin:0 auto">
+              <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-md)">
+                <div class="ph"><span class="ph-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>Add New Fine-Tuning Q&amp;A Entry</span></div>
+                <div style="padding:18px">
+                  <div class="callout" style="margin-bottom:14px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Capture SME knowledge not covered in proposal documents. Only <strong>Approved</strong> entries are used during AI generation.</div>
+                  <div class="form-row single"><div class="form-group"><label class="form-label">Question <small>(as it appears in an RFP or customer query)</small></label><textarea class="edit-area" id="qa-new-q" rows="2" placeholder="e.g. Does Sectona support Just-In-Time Access?"></textarea></div></div>
+                  <div class="form-row single"><div class="form-group"><label class="form-label">Standard Answer <small>(complete, accurate response used in proposal generation)</small></label><textarea class="edit-area" id="qa-new-a" rows="4" placeholder="e.g. Yes. Sectona provides JIT access with approval workflows and time-bound access windows&hellip;"></textarea></div></div>
+                  <div class="form-row">
+                    <div class="form-group"><label class="form-label">Category</label><select class="form-input" id="qa-new-cat"><option value="">Select category&hellip;</option><option>Authentication</option><option>Session Management</option><option>Integration</option><option>Compliance</option><option>Access Control</option><option>Encryption</option><option>Discovery</option></select></div>
+                    <div class="form-group"><label class="form-label">Product Area</label><select class="form-input" id="qa-new-area"><option value="">Select area&hellip;</option><option>PAM Core</option><option>Password Vault</option><option>Session Manager</option><option>Privileged Analytics</option><option>Access Governance</option><option>Integrations</option></select></div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group"><label class="form-label">Tags <small>(comma separated)</small></label><input class="form-input" id="qa-new-tags" placeholder="e.g. JIT, Zero Trust, Access Control"/></div>
+                    <div class="form-group"><label class="form-label">Source / Owner</label><input class="form-input" id="qa-new-owner" placeholder="e.g. Rohan M. - Product Team"/></div>
+                  </div>
+                  <div style="display:flex;gap:8px;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--border);margin-top:4px">
+                    <button class="btn btn-sm" onclick="showQaTab(0)">Cancel</button>
+                    <button class="btn btn-sm btn-warn" onclick="saveQaEntry(0)"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>Save as Draft</button>
+                    <button class="btn btn-primary btn-sm" onclick="saveQaEntry(1)"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Submit for Approval</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="qa-s2" style="display:none;flex:1;overflow-y:auto;padding:14px;background:var(--bg)">
+            <div id="qa-pending-list" style="display:flex;flex-direction:column;gap:9px"></div>
+          </div>
+        </div><!-- /s5 -->
+
+      </div><!-- /.screen -->
+    </div><!-- /.main -->
+  </div><!-- /.body -->
+</div><!-- /.shell -->
+
+<script>
+function ic(){if(window.lucide)lucide.createIcons();}
+
+/*── SCREEN ROUTER ──*/
+function showScreen(i){
+  var ids=['s0','s1','s2','s3','s4','s5'];
+  var dm=['block','flex','grid','flex','flex','flex'];
+  ids.forEach(function(s,j){
+    var el=document.getElementById(s);if(!el)return;
+    el.style.display=(j===i)?dm[j]:'none';
+  });
+  for(var j=0;j<6;j++){
+    var t=document.getElementById('t'+j),n=document.getElementById('n'+j);
+    if(t)t.classList.toggle('ac',j===i);
+    if(n)n.classList.toggle('ac',j===i);
+  }
+  if(i===4){renderMasterProposals();}
+  if(i===5){renderQaList();renderQaPending();}
+}
+
+/*── TOAST ──*/
+function showToast(msg,dur){
+  var t=document.getElementById('toast'),m=document.getElementById('toast-msg');
+  m.textContent=msg;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},dur||2600);
+}
+
+/*── DATA ──*/
+var proposals=[
+  {id:1,title:'PAM Solution Procurement',org:'BFSI Enterprise Client',conf:71,flagged:2,status:'In Review',rev:'Saee H.',stage:'review',deadline:'2 Jun 2026'},
+  {id:2,title:'Privileged Access Management RFP',org:'Govt. Dept. of IT',conf:88,flagged:0,status:'Finalised',rev:'Rohan M.',stage:'finalised',deadline:'Submitted'},
+  {id:3,title:'Zero Trust Security Platform',org:'National Bank of India',conf:54,flagged:4,status:'Needs Review',rev:'Amey P.',stage:'flagged',deadline:'5 Jun 2026'},
+  {id:4,title:'Cloud PAM Infrastructure',org:'HDFC Securities',conf:92,flagged:0,status:'Finalised',rev:'Saee H.',stage:'finalised',deadline:'Submitted'},
+  {id:5,title:'Cyber Security Compliance Audit',org:'Insurance Regulatory Body',conf:0,flagged:0,status:'Generating…',rev:'Pending',stage:'generating',deadline:'10 Jun 2026'},
+  {id:6,title:'Identity Governance Framework',org:'IT Dept., State Government',conf:63,flagged:1,status:'Needs Review',rev:'Amey P.',stage:'review',deadline:'8 Jun 2026'},
+  {id:7,title:'Endpoint Privilege Management',org:'Manufacturing Enterprise',conf:0,flagged:0,status:'Generating…',rev:'Pending',stage:'generating',deadline:'15 Jun 2026'},
+];
+
+var sections=[
+  {id:'p1',title:'Does the solution provide a comprehensive PAM platform?',conf:91,status:'auto',src:'Spec+History',clauseId:'—',
+   response:'Yes',
+   url:'https://sectona.com/docs/pam-overview',sourceDoc:'Sectona_PAM_Datasheet_v5.4.pdf',page:1,
+   rfpReq:'Provide a concise overview of your company, PAM product portfolio, and why your solution best fits our enterprise security requirements.',
+   content:'Sectona\'s PAM platform delivers comprehensive privileged access governance, session management, password vaulting, and threat analytics for enterprise environments — with 150+ integrations, agentless architecture, and browser-based access from any OS.'},
+  {id:'p2',title:'Does the solution support automated asset & account discovery?',conf:88,status:'auto',src:'SectonaSpecs',clauseId:'3.1',
+   response:'Yes',
+   url:'https://sectona.com/docs/discovery',sourceDoc:'SectonaSpecs_v5.4.pdf',page:12,
+   rfpReq:'Automated continuous discovery and onboarding of privileged accounts across on-premises, cloud (AWS, Azure, GCP), and hybrid environments. Must be agentless and schedule-configurable.',
+   content:'Sectona PAM supports automated continuous discovery across Windows, Unix, Linux, AWS, Azure, GCP, and VMware. Assets are automatically onboarded with policy assignment. Scheduled discovery jobs significantly reduce manual IT operations effort.'},
+  {id:'p3',title:'Is browser-based privileged session management supported?',conf:79,status:'review',src:'SectonaSpecs+History',clauseId:'3.2',
+   response:'Yes',
+   url:'https://sectona.com/docs/session-manager',sourceDoc:'SectonaSpecs_v5.4.pdf',page:24,
+   rfpReq:'Browser-based RDP, SSH, and database session access without client-side agent installation. All sessions must be video-recorded, tamper-proof, and support real-time monitoring with admin termination capability.',
+   content:'Sectona provides browser-based RDP/SSH/database sessions via HTML5 — no plugins or agents required. Sessions are video-recorded, AES-256 encrypted, and tamper-proof. Real-time monitoring with live admin termination capability is fully supported.'},
+  {id:'p4',title:'Does the solution include an enterprise password vault?',conf:85,status:'auto',src:'SectonaSpecs',clauseId:'3.3',
+   response:'Yes',
+   url:'https://sectona.com/docs/vault',sourceDoc:'SectonaSpecs_v5.4.pdf',page:31,
+   rfpReq:'Enterprise password vault supporting AES-256 encryption, automated rotation, SSH key management, and cloud access key vaulting (AWS, Azure). Multi-level approval workflow required.',
+   content:'Sectona\'s vault supports AES-256 encryption, multi-threaded rotation, SSH key management, and AWS/Azure access key vaulting. Checkout workflows with up to 15 approval levels and automated reconciliation are fully supported.'},
+  {id:'p5',title:'Is Multi-Factor Authentication enforced for privileged access?',conf:72,status:'review',src:'SectonaSpecs',clauseId:'3.4',
+   response:'Yes',
+   url:'https://sectona.com/docs/mfa',sourceDoc:'SectonaSpecs_v5.4.pdf',page:18,
+   rfpReq:'MFA must be enforced for all privileged access. Support required for hardware tokens (RSA SecureID), mobile push (Google/Microsoft), RADIUS, and major IdPs (Okta, Azure AD, Duo).',
+   content:'Sectona supports adaptive MFA with SMS, email, mobile push (Google/Microsoft Authenticator), hardware tokens (RSA SecureID, Vasco), RADIUS, Okta, OneLogin, and Duo out-of-the-box.'},
+  {id:'p6',title:'Does the solution integrate with SIEM and ITSM platforms?',conf:83,status:'review',src:'History',clauseId:'3.5',
+   response:'Yes',
+   url:'https://sectona.com/docs/integrations',sourceDoc:'BFSI_PAM_Proposal_2024.pdf',page:8,
+   rfpReq:'Native SIEM integration (Splunk, QRadar, ArcSight) via syslog and ITSM integration (ServiceNow, Jira) for ticket-based access validation before session initiation.',
+   content:'Sectona integrates with ArcSight, QRadar, Splunk, and AlienVault via syslog. Ticketing integration includes ServiceNow, Jira, ManageEngine, and custom API-based systems with ticket validation during session access.'},
+  {id:'p7',title:'Is Privileged Access Governance (access certification) available?',conf:88,status:'auto',src:'SectonaSpecs',clauseId:'3.6',
+   response:'Yes',
+   url:'https://sectona.com/docs/governance',sourceDoc:'SectonaSpecs_v5.4.pdf',page:44,
+   rfpReq:'Access certification, periodic entitlement review, centralized delegated reviewer management, and scheduled review cycles with automated reminders and escalations.',
+   content:'Sectona PAG provides access certification, periodic access reviews, entitlement governance, and centralized review management. Delegated reviewers with scheduled review cycles and automated escalations are fully supported.'},
+  {id:'p8',title:'Does the solution support deception technology / honeypots?',conf:22,status:'flagged',src:'UNMATCHED',clauseId:'3.7',
+   response:'No',
+   url:'N/A',sourceDoc:'',page:0,
+   rfpReq:'Integrated deception technology with honeypot creation, attacker engagement, and automated alert generation when honeypot accounts are accessed.',
+   content:'Capability not found in product specifications, master proposal repository, historical proposals, or approved Q&A sources. This requirement requires manual review and escalation to the product team.'},
+  {id:'p9',title:'Does the solution include UEBA / Behavioural Analytics?',conf:61,status:'review',src:'SectonaSpecs',clauseId:'3.8',
+   response:'Partial',
+   url:'https://sectona.com/docs/pta',sourceDoc:'SectonaSpecs_v5.4.pdf',page:52,
+   rfpReq:'User and entity behaviour analytics (UEBA) with risk scoring, anomaly detection for after-hours access, long sessions, and geolocation-based risk signals.',
+   content:'Sectona\'s Privileged Threat Analytics engine provides behaviour-based risk scoring, anomalous activity detection, notifications for long sessions, after-hours access, and a pre-built risk model library. Geolocation-based signals require custom configuration.'},
+  {id:'p10',title:'Is quantum-safe / post-quantum encryption supported?',conf:0,status:'flagged',src:'UNMATCHED',clauseId:'3.9',
+   response:'No',
+   url:'N/A',sourceDoc:'',page:0,
+   rfpReq:'All vault encryption must support post-quantum cryptographic algorithms (CRYSTALS-Kyber or NTRU) to future-proof against quantum computing threats.',
+   content:'Capability not found in product specifications, master proposal repository, historical proposals, or approved Q&A sources. Leave blank — escalate to product team for roadmap response.'},
+  {id:'p11',title:'Is a phased implementation plan provided?',conf:76,status:'review',src:'History',clauseId:'4.1',
+   response:'Yes',
+   url:'https://sectona.com/docs/implementation',sourceDoc:'Govt_PAM_Proposal_2025.pdf',page:15,
+   rfpReq:'Detailed phased implementation plan including timelines, milestones, resource requirements, training schedule, and go-live criteria.',
+   content:'Sectona follows a 3-phase implementation: Phase 1 (weeks 1–4) — Discovery & infrastructure. Phase 2 (weeks 5–8) — Policy config, training & pilot go-live. Phase 3 (weeks 9–12) — Full deployment, integrations & handover. A dedicated PM and implementation engineer are assigned throughout.'},
+  {id:'p12',title:'What are the SLA and enterprise support commitments?',conf:82,status:'review',src:'History',clauseId:'5.1',
+   response:'Yes',
+   url:'https://sectona.com/docs/support-sla',sourceDoc:'Sectona_Enterprise_SLA_2026.pdf',page:3,
+   rfpReq:'Uptime SLA minimum 99.9%, P1 incident response time, 24×7 critical support, escalation matrix, and dedicated account management for enterprise customers.',
+   content:'Sectona guarantees 99.9% platform uptime. P1 (Critical) incidents receive a 1-hour response with 4-hour resolution. 24×7 support via dedicated toll-free, email, and portal. A named Customer Success Manager is assigned for all enterprise accounts.'},
+];
+
+var scMap={'Finalised':'b-fin','In Review':'b-rev','Needs Review':'b-rev','Generating…':'b-gen'};
+
+function confColor(c){
+  if(!c)return 'var(--txt3)';
+  if(c>=85)return 'var(--green)';
+  if(c>=60)return '#C48010';
+  if(c>=40)return 'var(--red)';
+  return 'var(--orange)';
+}
+function confBarColor(c){
+  if(c>=85)return 'var(--green)';
+  if(c>=60)return '#C48010';
+  return 'var(--red)';
+}
+function confPct(c){
+  if(c>=85)return 'hi';
+  if(c>=60)return 'med';
+  return 'lo';
+}
+
+/*── DASHBOARD ──*/
+function renderDash(data){
+  var html='';
+  data.forEach(function(p){
+    var cStr=p.conf?p.conf+'%':'—';
+    var cCol=confColor(p.conf);
+    var sc=scMap[p.status]||'b-new';
+    var flagHtml=p.flagged?'<span class="badge b-flag"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>'+p.flagged+'</span>':'<span style="color:var(--txt3);font-size:11px">—</span>';
+    var dlCol=p.deadline==='Submitted'?'var(--green)':'var(--txt2)';
+    html+='<div class="pipeline-row" onclick="openWorkspace('+p.id+')">'
+      +'<div><div style="font-size:12px;font-weight:600">'+p.title+'</div>'
+      +'<div style="font-size:10.5px;color:var(--txt2);margin-top:1px">'+p.org+' · <span style="color:var(--txt3)">'+p.rev+'</span></div></div>'
+      +'<div><div style="font-size:12px;font-weight:700;color:'+cCol+'">'+cStr+'</div>'
+      +(p.conf?'<div class="score-bar"><div class="score-fill" style="width:'+p.conf+'%;background:'+confBarColor(p.conf)+'"></div></div>':'')+'</div>'
+      +'<div>'+flagHtml+'</div>'
+      +'<div><span class="badge '+sc+'">'+p.status+'</span></div>'
+      +'<div style="font-size:11px;color:'+dlCol+'">'+p.deadline+'</div>'
+      +'<div><button class="btn btn-sm" style="font-size:10.5px" onclick="openWorkspace('+p.id+');event.stopPropagation()"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>View</button></div>'
+      +'</div>';
+  });
+  document.getElementById('pipeline-rows').innerHTML=html;
+  ic();
+}
+
+function filterDash(){
+  var q=document.getElementById('dash-search').value.toLowerCase();
+  renderDash(proposals.filter(function(p){return(p.title+p.org).toLowerCase().includes(q)}));
+}
+
+function openWorkspace(id){
+  var p=proposals.find(function(x){return x.id===id});
+  if(p){
+    document.getElementById('ws-rfp-title').textContent=p.title;
+    document.getElementById('ws-rfp-org').textContent=p.org;
+  }
+  showScreen(1);renderWorkspace();
+}
+
+/*── WORKSPACE ──*/
+function renderWorkspace(){
+  // Section nav — shows Yes/No/Partial + clause ID
+  var nav='';
+  sections.forEach(function(s){
+    var rCol=s.response==='Yes'?'var(--green)':s.response==='No'?'var(--red)':'#C48010';
+    nav+='<div class="sec-nav-item" onclick="scrollToSection(\''+s.id+'\')">'
+      +'<span style="font-size:11px;line-height:1.35;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">'+s.title+'</span>'
+      +'<span style="font-size:9.5px;font-weight:700;color:'+rCol+';flex-shrink:0;margin-left:4px">'+(s.response||'—')+'</span>'
+      +'</div>';
+  });
+  document.getElementById('ws-section-nav').innerHTML=nav;
+
+  // Draft pane — Questionnaire response table
+  var draft='<table class="q-table"><thead><tr>'
+    +'<th style="width:32px">#</th>'
+    +'<th style="min-width:220px">Questionnaire</th>'
+    +'<th style="width:90px">Response</th>'
+    +'<th>Detailed Remark</th>'
+    +'<th style="width:130px">URL Reference</th>'
+    +'<th style="width:70px">Confidence</th>'
+    +'</tr></thead><tbody>';
+  sections.forEach(function(s,idx){
+    var respHtml=s.response==='Yes'
+      ?'<span class="resp-yes"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Yes</span>'
+      :s.response==='No'
+      ?'<span class="resp-no"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>No</span>'
+      :'<span class="resp-partial"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>Partial</span>';
+    var urlHtml=s.url&&s.url!=='N/A'
+      ?'<a class="url-ref" href="'+s.url+'" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'+(s.sourceDoc?s.sourceDoc.replace(/\.pdf$/,'').replace(/\.docx$/,'').slice(0,22):'Link')+'</a>'
+      :'<span class="url-na">N/A</span>';
+    var confBadge=s.conf
+      ?'<span class="pct pct-'+confPct(s.conf)+'">'+s.conf+'%</span>'
+      :'<span class="badge b-flag">—</span>';
+    var rowBg=s.response==='No'?'background:var(--red-bg)':s.response==='Partial'?'background:var(--amber-bg)':'';
+    draft+='<tr id="'+s.id+'" style="'+rowBg+'">'
+      +'<td><span class="q-num">'+s.clauseId+'</span></td>'
+      +'<td><span class="q-text">'+s.title+'</span></td>'
+      +'<td style="text-align:center">'+respHtml+'</td>'
+      +'<td><span style="font-size:11px;color:var(--txt1);line-height:1.6">'+s.content+'</span></td>'
+      +'<td>'+urlHtml+(s.sourceDoc?'<div style="font-size:9.5px;color:var(--txt3);margin-top:3px">p.'+s.page+'</div>':'')+'</td>'
+      +'<td style="text-align:center">'+confBadge+'</td>'
+      +'</tr>';
+  });
+  draft+='</tbody></table>';
+  document.getElementById('draft-pane').innerHTML=draft;
+
+  // Spec refs
+  var specHtml='';
+  [{t:'Password Vault & AES Encryption',r:'Req #59 · Encryption',c:92},
+   {t:'Privileged Session Management',r:'Req #15-30 · PSM',c:88},
+   {t:'Asset Discovery (AD, Cloud)',r:'Req #9-14 · Discovery',c:91}].forEach(function(r){
+    specHtml+='<div class="ref-card"><div style="font-size:11px;font-weight:600">'+r.t+'</div><div style="font-size:10px;color:var(--txt2);margin-top:2px">'+r.r+'</div><div style="margin-top:5px;display:flex;align-items:center;gap:5px"><span class="pct pct-hi">'+r.c+'%</span><span class="spec-chip"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>Specs</span></div></div>';
+  });
+  document.getElementById('spec-refs').innerHTML=specHtml;
+
+  var histHtml='';
+  [{t:'BFSI PAM Proposal 2024',r:'Winning proposal · HDFC',c:87},
+   {t:'Govt. Security Platform',r:'Submitted · Ministry of Finance',c:79},
+   {t:'Banking PAM Evaluation',r:'Short-listed · Yes Bank',c:74}].forEach(function(r){
+    histHtml+='<div class="ref-card"><div style="font-size:11px;font-weight:600">'+r.t+'</div><div style="font-size:10px;color:var(--txt2);margin-top:2px">'+r.r+'</div><div style="margin-top:5px;display:flex;align-items:center;gap:5px"><span class="pct pct-med">'+r.c+'%</span><span class="src-chip"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Historical</span></div></div>';
+  });
+  document.getElementById('hist-refs').innerHTML=histHtml;
+  ic();
+}
+
+function scrollToSection(id){
+  var el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/*── SECTION REVIEW ──*/
+var kbFeedbackCount=0;
+
+function ynpSet(sid,val){
+  var s=sections.find(function(x){return x.id===sid;});
+  if(!s)return;
+  s.response=val;
+  var grp=document.getElementById('ynp-'+sid);
+  if(grp){grp.querySelectorAll('.ynp-btn').forEach(function(b){b.classList.remove('active');});
+    var ab=grp.querySelector('.ynp-btn[data-v="'+val+'"]');if(ab)ab.classList.add('active');}
+  var badge=document.getElementById('rbadge-'+sid);
+  if(badge){
+    if(val==='Yes'){badge.className='resp-yes';badge.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Yes';}
+    else if(val==='No'){badge.className='resp-no';badge.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>No';}
+    else{badge.className='resp-partial';badge.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>Partial';}
+  }
+  showToast('Response set to: '+val);
+}
+
+function showKbBanner(sid){
+  var b=document.getElementById('kb-banner-'+sid);if(b)b.style.display='flex';
+}
+
+function saveToKb(sid,dest){
+  var s=sections.find(function(x){return x.id===sid;});if(!s)return;
+  var b=document.getElementById('kb-banner-'+sid);if(b)b.style.display='none';
+  kbFeedbackCount++;
+  if(dest==='qa'){
+    var ta=document.getElementById('edit-'+sid);
+    var revised=ta?ta.value:s.content;
+    qaPending.push({id:Date.now(),q:s.title,a:revised,cat:'General',area:'PAM Core',
+      tags:['KB-Feedback'],owner:'Reviewer',updated:'Today',status:'Pending',uses:0});
+    showToast('Saved to Fine-Tuning Q&A — pending approval ✓');
+  } else if(dest==='mp'){
+    showToast('Saved to Master Proposal — pending review ✓');
+  } else {
+    showToast('Changes saved locally');
+  }
+}
+
+function acceptReview(sid){
+  var s=sections.find(function(x){return x.id===sid;});if(s)s.status='auto';
+  renderReview();showToast('Response accepted ✓');
+}
+function rejectReview(sid){showToast('Response rejected — moved to flag queue');}
+
+function svgCheck(){return '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';}
+function svgX(){return '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';}
+function svgMinus(){return '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>';}
+function svgLink(){return '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';}
+function svgBrain(){return '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 0 1 3 3v.5a3 3 0 0 1-3 3 3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z"/><path d="M9 19h6"/><path d="M9 15v4"/><path d="M15 15v4"/></svg>';}
+
+function respBadgeHtml(s){
+  var id='id="rbadge-'+s.id+'"';
+  if(s.response==='Yes') return '<span class="resp-yes" '+id+'>'+svgCheck()+'Yes</span>';
+  if(s.response==='No')  return '<span class="resp-no"  '+id+'>'+svgX()+'No</span>';
+  return '<span class="resp-partial" '+id+'>'+svgMinus()+'Partial</span>';
+}
+
+
+
+
+
+function toastRegen(){showToast('Sent for regeneration');}
+function toastEscalate(){showToast('Escalated to product team');}
+
+function saveKbBtn(el,dest){
+  if(!dest)dest=el.dataset.dest;
+  var card=el;while(card&&!card.dataset.sid){card=card.parentElement;}
+  if(card)saveToKb(card.dataset.sid,dest);
+}
+function acceptBtn(el){
+  var card=el;while(card&&!card.dataset.sid){card=card.parentElement;}
+  if(card)acceptReview(card.dataset.sid);
+}
+function rejectBtn(el){rejectReview();}
+
+function ynpBtn(el){
+  var val=el.getAttribute('data-v');
+  var grp=el.parentElement;
+  var sid=grp?grp.id.replace('ynp-',''):'';
+  if(sid)ynpSet(sid,val);
+}
+
+function kbEdit(el){
+  var card=el;
+  while(card&&!card.dataset.sid){card=card.parentElement;}
+  if(card)showKbBanner(card.dataset.sid);
+}
+
+function renderReview(){
+  var html='';
+  sections.forEach(function(s){
+    var isFlagged=s.status==='flagged';
+    var cp=confPct(s.conf);
+    var confBadge=s.conf?'<span class="pct pct-'+cp+'">'+s.conf+'%</span>':'<span class="badge b-flag">—</span>';
+    var stBadge=s.status==='auto'
+      ?'<span class="badge b-fin">'+svgCheck()+'Auto-accepted</span>'
+      :s.status==='flagged'?'<span class="badge b-flag">Needs Input</span>'
+      :'<span class="badge b-rev">Pending Review</span>';
+    var urlHtml=s.url&&s.url!=='N/A'
+      ?'<a class="url-ref" href="'+s.url+'" target="_blank">'+svgLink()+(s.sourceDoc||'Source')+'</a>'
+      :'<span class="url-na">N/A — not in knowledge base</span>';
+
+    html+='<div class="rev-card" data-sid="'+s.id+'">';
+
+    // Header
+    html+='<div class="rev-card-hdr">'
+      +'<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">'
+      +'<span style="font-size:9.5px;font-weight:700;background:var(--white);color:var(--txt3);padding:2px 7px;border-radius:4px;border:1px solid var(--border);flex-shrink:0">'+s.clauseId+'</span>'
+      +'<span style="font-size:12px;font-weight:700">'+s.title+'</span>'
+      +'</div>'
+      +'<div style="display:flex;gap:6px;align-items:center;flex-shrink:0;margin-left:8px">'+respBadgeHtml(s)+confBadge+stBadge+'</div>'
+      +'</div>';
+
+    // 3-col body: RFP Req | Detailed Remark | Response+URL
+    html+='<div style="display:grid;grid-template-columns:1fr 1.4fr 1fr;border-top:1px solid var(--border)">';
+
+    // Col1: RFP questionnaire text
+    html+='<div class="rev-req-col">'
+      +'<div class="rev-col-label">RFP Questionnaire</div>'
+      +'<div style="font-size:11.5px;color:var(--txt2);line-height:1.7;font-style:italic">'+s.rfpReq+'</div>'
+      +'</div>';
+
+    // Col2: Detailed Remark (editable textarea)
+    html+='<div class="rev-ai-col" style="border-left:1px solid var(--border)">'
+      +'<div class="rev-col-label">Detailed Remark</div>';
+    if(isFlagged){
+      html+='<div class="flag-box">'+s.content+'</div>';
+    } else {
+      html+='<textarea class="edit-area" id="edit-'+s.id+'" rows="4" oninput="kbEdit(this)">'+s.content+'</textarea>';
+      html+='<div style="margin-top:7px;display:flex;flex-wrap:wrap;gap:3px">'
+        +'<span style="font-size:10px;color:var(--txt3);align-self:center">Source:</span>'
+        +(s.src.includes('Spec')?'<span class="spec-chip">Sectona Specs</span>':'')
+        +(s.src.includes('Hist')||s.src.includes('History')?'<span class="src-chip">Historical</span>':'')
+        +'</div>';
+    }
+    html+='</div>';
+
+    // Col3: Yes/No/Partial toggle + URL
+    html+='<div style="padding:12px 14px;background:var(--bg2);border-left:1px solid var(--border)">'
+      +'<div class="rev-col-label">Response</div>'
+      +'<div class="ynp-group" id="ynp-'+s.id+'">'
+      +'<button class="ynp-btn y'+(s.response==='Yes'?' active':'')
+        +'" data-v="Yes" onclick="ynpBtn(this)">Yes</button>'
+      +'<button class="ynp-btn p'+(s.response==='Partial'?' active':'')
+        +'" data-v="Partial" onclick="ynpBtn(this)">Partial</button>'
+      +'<button class="ynp-btn n'+(s.response==='No'?' active':'')
+        +'" data-v="No" onclick="ynpBtn(this)">No</button>'
+      +'</div>'
+      +'<div style="margin-top:11px">'
+      +'<div class="rev-col-label" style="margin-bottom:6px">URL Reference</div>'
+      +urlHtml
+      +(s.sourceDoc?'<div style="font-size:9.5px;color:var(--txt3);margin-top:4px">'+s.sourceDoc+' &middot; p.'+s.page+'</div>':'')
+      +'</div>'
+      +(s.url&&s.url!=='N/A'?'<div style="margin-top:8px"><input class="form-input" style="font-size:10.5px" placeholder="Edit URL…" value="'+s.url+'" oninput="kbEdit(this)"/></div>':'')
+      +'</div>';
+    html+='</div>'; // end 3-col
+
+    // KB feedback banner
+    html+='<div class="kb-banner" id="kb-banner-'+s.id+'" style="display:none;margin:0;border-radius:0;border-top:1px solid rgba(255,255,255,.1)">'
+      +svgBrain()
+      +'<div class="kb-banner-txt"><div class="kb-banner-lbl">You edited this response</div>Save improvement to knowledge base?</div>'
+      +'<button class="btn btn-sm" style="background:rgba(255,255,255,.13);color:#fff;border-color:rgba(255,255,255,.22);font-size:10.5px" data-dest="qa" onclick="saveKbBtn(this)">Save to Q&amp;A</button>'
+      +'<button class="btn btn-sm" style="background:rgba(255,255,255,.13);color:#fff;border-color:rgba(255,255,255,.22);font-size:10.5px" data-dest="mp" onclick="saveKbBtn(this)">Save to Master Proposal</button>'
+      +'<button class="btn btn-sm" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.45);border-color:rgba(255,255,255,.1);font-size:10.5px" data-dest="ignore" onclick="saveKbBtn(this)">Ignore</button>'
+      +'</div>';
+
+    // Actions
+    html+='<div class="rev-actions">';
+    if(!isFlagged&&s.status!=='auto'){
+      html+='<button class="btn btn-success btn-sm" onclick="acceptBtn(this)">'+svgCheck()+'Accept</button>';
+      html+='<button class="btn btn-sm" onclick="toastRegen()">Regenerate</button>';
+      html+='<button class="btn btn-sm" onclick="kbEdit(this)">'+svgBrain()+'Save to KB</button>';
+    }
+    if(s.status==='auto'){
+      html+='<button class="btn btn-sm">Override edit</button>';
+    }
+    if(isFlagged){
+      html+='<button class="btn btn-warn btn-sm">Add Manual Response</button>';
+      html+='<button class="btn btn-sm" onclick="toastEscalate()">Escalate</button>';
+    }
+    html+='<span style="font-size:10px;color:var(--txt3);margin-left:4px">AI Confidence: '+(s.conf||'N/A')+(s.conf?'%':'')+'</span>';
+    html+='<div style="margin-left:auto"><button class="btn btn-danger btn-sm" onclick="rejectBtn(this)">'+svgX()+'Reject</button></div>';
+    html+='</div></div>';
+  });
+  document.getElementById('review-sections').innerHTML=html;
+}
+
+/*── FLAG QUEUE ──*/
+function renderFlagQueue(){
+  var flags=[
+    {title:'Deception Technology / Honeypot',rfp:'PAM Procurement RFP',client:'BFSI Enterprise',desc:'Client requires integrated deception technology with honeypot management and attacker engagement capabilities.',action:'Escalate to Product Team'},
+    {title:'Quantum-Safe Encryption',rfp:'PAM Procurement RFP',client:'BFSI Enterprise',desc:'Client requires post-quantum cryptographic algorithms for vault encryption (CRYSTALS-Kyber / NTRU).',action:'Leave blank — future roadmap'},
+    {title:'AI-Based Threat Hunting',rfp:'Zero Trust Security',client:'National Bank of India',desc:'Autonomous AI-based threat hunting with SOAR integration and automated playbook execution.',action:'Partial match — manual elaboration needed'},
+    {title:'Privileged SaaS App Access',rfp:'Zero Trust Security',client:'National Bank of India',desc:'Direct PAM integration with Salesforce, ServiceNow, and Workday privileged accounts.',action:'Verify with Product'},
+    {title:'Blockchain Audit Logs',rfp:'Identity Governance',client:'State Government',desc:'Immutable blockchain-based audit trail for all privileged session records.',action:'Not in roadmap — leave blank'},
+    {title:'Smart Card / PIV Authentication',rfp:'Zero Trust Security',client:'National Bank of India',desc:'Support for PIV/CAC smart card authentication for privileged access.',action:'Partial — verify RADIUS support'},
+    {title:'CASB Integration',rfp:'Cloud PAM Audit',client:'Insurance Regulatory Body',desc:'Native integration with Cloud Access Security Broker (CASB) solutions.',action:'Escalate to Pre-Sales'},
+  ];
+  var html='';
+  flags.forEach(function(r){
+    html+='<div class="miss-req">'
+      +'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>'
+      +'<div style="flex:1">'
+      +'<div style="font-weight:700;font-size:12px;margin-bottom:2px">'+r.title+'</div>'
+      +'<div style="font-size:10.5px;color:var(--amber-txt);margin-bottom:5px">'+r.rfp+' · '+r.client+'</div>'
+      +'<div style="font-size:11.5px;color:var(--txt1);line-height:1.6;margin-bottom:8px">'+r.desc+'</div>'
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+      +'<span class="resp-no" style="margin-right:4px"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>No</span><span style="font-size:10.5px;background:#FFF8E1;color:#5D4000;padding:2px 9px;border-radius:4px;font-weight:600;border:1px solid #FFD54F">Suggested: '+r.action+'</span>'
+      +'<button class="btn btn-sm" style="font-size:10.5px" onclick="showToast(\'Marked for manual input\')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Add Response</button>'
+      +'<button class="btn btn-sm" style="font-size:10.5px" onclick="showToast(\'Escalated to product team\')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Escalate</button>'
+      +'</div></div></div>';
+  });
+  document.getElementById('flag-queue').innerHTML=html;
+  ic();
+}
+
+/*── MODAL ──*/
+var modalStep=0,totalSteps=4,uploadedFile='';
+var steps=['Upload RFP','Extract & Analyse','AI Matching','Generate Draft'];
+
+function renderStepBar(){
+  var html='';
+  steps.forEach(function(s,i){
+    html+='<div class="step-item">';
+    if(i>0)html+='<div class="step-line'+(i<=modalStep?' done':'')+'"></div>';
+    html+='<div class="step-col"><div class="step-circle'+(i<modalStep?' done':i===modalStep?' active':'')+'">'+
+      (i<modalStep?'<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>':i+1)+
+      '</div><div class="step-lbl'+(i===modalStep?' active':i<modalStep?' done':'')+'">'+s+'</div></div>';
+    html+='</div>';
+  });
+  document.getElementById('step-bar').innerHTML=html;
+  ic();
+}
+
+function renderModalBody(){
+  var body=document.getElementById('modal-body');
+  var info=document.getElementById('modal-ftr-info');
+  var btnNext=document.getElementById('btn-next');
+  var btnBack=document.getElementById('btn-back');
+  btnBack.style.display=modalStep>0?'flex':'none';
+
+  if(modalStep===0){
+    info.textContent='Step 1 of 4 · Upload the client RFP document';
+    btnNext.innerHTML='Next <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+    body.innerHTML='<div style="margin-bottom:16px">'
+      +'<div class="callout"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Upload the incoming client RFP. The system will parse requirements and match them against Sectona Specs and historical proposals. Only verified capabilities will be included — unmatched requirements will be flagged.</div>'
+      +'<div class="form-row single"><div class="form-group"><label class="form-label">Client / Organisation Name <small>(required)</small></label><input class="form-input" placeholder="e.g. HDFC Bank, Ministry of Finance" id="m-org"/></div></div>'
+      +'<div class="form-row"><div class="form-group"><label class="form-label">RFP Reference</label><input class="form-input" placeholder="RFP-2026-001" id="m-ref"/></div><div class="form-group"><label class="form-label">Deadline</label><input class="form-input" type="date" id="m-date"/></div></div>'
+      +'<div class="form-row single"><div class="form-group"><label class="form-label">Upload RFP Document <small>(PDF or Word)</small></label>'
+      +'<div class="upload-zone'+(uploadedFile?' has-file':'')+'" id="upload-zone" onclick="triggerUpload()" ondragover="event.preventDefault();this.classList.add(\'drag\')" ondragleave="this.classList.remove(\'drag\')" ondrop="handleDrop(event)">'
+      +(uploadedFile
+        ?'<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg><div style="font-size:13px;font-weight:600;color:var(--green-txt)">'+uploadedFile+'</div><div style="font-size:11px;color:var(--green-txt);margin-top:4px">✓ File ready for processing</div>'
+        :'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--txt3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg><div style="font-size:13px;font-weight:600;color:var(--txt1);margin-bottom:4px">Drop RFP here or click to browse</div><div style="font-size:11px;color:var(--txt3)">Supports PDF, DOCX · max 25MB</div>')
+      +'</div><input type="file" id="file-input" style="display:none" accept=".pdf,.doc,.docx" onchange="handleFileSelect(this)"/></div></div>'
+      +'</div>';
+    ic();
+  } else if(modalStep===1){
+    info.textContent='Step 2 of 4 · Extracting and analysing RFP requirements';
+    body.innerHTML='<div class="callout success" style="margin-bottom:14px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>RFP document parsed successfully. Identified 48 requirements across 9 sections.</div>'
+      +'<div style="font-size:12px;font-weight:600;margin-bottom:10px">Extracted Requirement Sections</div>'
+      +'<div style="display:flex;flex-direction:column;gap:6px">'
+      +['Executive Overview & Company Profile','Asset & Account Discovery','Privileged Session Management','Password Vault & Key Management','Multi-Factor Authentication','SIEM & Ticketing Integration','Privileged Access Governance','Encryption & Security Standards','Compliance & Reporting'].map(function(s,i){
+        return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg2);border-radius:var(--r-sm);font-size:11.5px;border:1px solid var(--border)">'
+          +'<div style="display:flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>'+s+'</div>'
+          +'<span class="badge b-gen">'+(3+i*5-Math.floor(i/3)*3)+' reqs</span></div>';
+      }).join('')+'</div>';
+    ic();
+  } else if(modalStep===2){
+    info.textContent='Step 3 of 4 · Matching against Sectona Specs & historical proposals';
+    body.innerHTML='<div style="margin-bottom:12px"><div style="font-size:12px;font-weight:600;margin-bottom:10px">Retrieval-Augmented Matching</div>'
+      +[{t:'Sectona Specs (Primary)',s:42,c:89,type:'spec'},{t:'Filled Proposals (Historical)',s:28,c:76,type:'hist'},{t:'Fine-tuning Q&A KB',s:12,c:81,type:'qa'}].map(function(src){
+        var bg=src.type==='spec'?'var(--green-bg)':src.type==='hist'?'var(--purple-bg)':'var(--blue-xl)';
+        var ic2=src.type==='spec'?'table-2':src.type==='hist'?'history':'message-circle-question';
+        var col=src.type==='spec'?'var(--green)':src.type==='hist'?'var(--purple)':'var(--blue)';
+        return '<div class="match-card"><div class="match-icon" style="background:'+bg+';width:44px;height:44px"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>'
+          +'<div style="flex:1"><div style="font-size:12px;font-weight:600;margin-bottom:2px">'+src.t+'</div>'
+          +'<div style="font-size:10.5px;color:var(--txt3)">'+src.s+' items searched · Semantic RAG matching</div>'
+          +'<div style="margin-top:6px;display:flex;align-items:center;gap:8px"><span class="pct pct-hi">'+src.c+'% avg. match</span>'
+          +'<div style="background:var(--border);border-radius:3px;height:4px;overflow:hidden;width:140px"><div style="width:'+src.c+'%;height:100%;background:var(--green);border-radius:3px"></div></div>'
+          +'</div></div></div>';
+      }).join('')
+      +'</div>'
+      +'<div style="background:var(--red-bg);border:1px solid #F0AAAA;border-radius:var(--r-sm);padding:10px 12px;font-size:11.5px;color:var(--red-txt)">'
+      +'<div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:5px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C48010" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>2 requirements unmatched — will be flagged</div>'
+      +'<div>Deception Technology, Quantum-Safe Encryption — not found in any data source. These will be left blank with "Needs Review" placeholder.</div>'
+      +'</div>';
+    ic();
+  } else if(modalStep===3){
+    info.textContent='Step 4 of 4 · Generating proposal draft section by section';
+    btnNext.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>Open in Workspace';
+    var genSteps=[
+      {label:'Executive Summary',sub:'Matched from Sectona overview + 3 winning proposals',state:'done'},
+      {label:'Understanding of Requirements',sub:'Synthesised from RFP sections 1-3',state:'done'},
+      {label:'Asset & Account Discovery',sub:'Matched from SectonaSpecs req #9–14',state:'done'},
+      {label:'Privileged Session Management',sub:'Matched from SectonaSpecs #15–30 + 2 historical proposals',state:'done'},
+      {label:'Password Vault & Key Management',sub:'Matched from SectonaSpecs #31–42 · High confidence',state:'done'},
+      {label:'Multi-Factor Authentication',sub:'Matched from SectonaSpecs #60–61',state:'running'},
+      {label:'SIEM & Ticketing Integration',sub:'Searching historical proposals…',state:'wait'},
+      {label:'Privileged Access Governance',sub:'Pending',state:'wait'},
+      {label:'Implementation Plan',sub:'Pending · Historical proposals reference',state:'wait'},
+      {label:'SLA & Support Details',sub:'Pending',state:'wait'},
+      {label:'Flagging: Deception Technology',sub:'Unmatched — will be flagged for manual review',state:'flag'},
+      {label:'Flagging: Quantum-Safe Encryption',sub:'Unmatched — will be flagged for manual review',state:'flag'},
+    ];
+    var stepsHtml=genSteps.map(function(g){
+      return '<div class="gen-step"><div class="gen-dot '+g.state+'"></div>'
+        +'<div><div class="gen-label '+g.state+'">'
+        +(g.state==='done'?'✓ ':g.state==='running'?'⟳ ':g.state==='flag'?'⚑ ':'')+g.label
+        +'</div><div class="gen-sub">'+g.sub+'</div></div></div>';
+    }).join('');
+    var progress=42;
+    body.innerHTML='<div style="background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:13px;height:7px"><div style="width:'+progress+'%;height:100%;background:linear-gradient(90deg,var(--blue),var(--blue-l));border-radius:4px;transition:width .6s"></div></div>'
+      +'<div style="font-size:11px;color:var(--txt2);margin-bottom:12px">Generating section-by-section — each section drafted individually, not one-shot.</div>'
+      +'<div>'+stepsHtml+'</div>'
+      +'<div class="callout warn" style="margin-top:14px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Zero hallucination policy active. Only data from Sectona Specs and verified proposals is used. Unmatched requirements are flagged, never invented.</div>';
+    ic();
+  }
+}
+
+function triggerUpload(){document.getElementById('file-input').click()}
+function handleFileSelect(input){
+  if(input.files&&input.files[0]){
+    uploadedFile=input.files[0].name;
+    window._rfpFileObject=input.files[0];  // keep the real File object for upload
+    renderModalBody();
+  }
+}
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  if(e.dataTransfer.files&&e.dataTransfer.files[0]){
+    uploadedFile=e.dataTransfer.files[0].name;
+    window._rfpFileObject=e.dataTransfer.files[0];
+    renderModalBody();
+  }
+}
+
+function modalNext(){
+  // ── Step 0: validate file picked, open SharePoint in new tab, start polling ──
+  if(modalStep===0){
+    if(!uploadedFile){
+      showToast('Please select an RFP PDF file first');
+      return;
+    }
+    // Open SharePoint RFPInbox so Saee can drop the file there
+    window.open('https://optywise.sharepoint.com/sites/RFPAutomation/RFPInbox/Forms/AllItems.aspx', '_blank');
+    _uploadFileName=uploadedFile;
+    // Advance modal to step 1
+    modalStep++;
+    renderStepBar();
+    renderModalBody();
+    return;
+  }
+
+  // ── Step 1: Saee has dropped the file in SharePoint, start polling ──
+  if(modalStep===1){
+    modalStep++;
+    renderStepBar();
+    renderModalBody();
+    showToast('Watching for pipeline results… this takes ~30–60 seconds');
+    startResultPolling(_uploadFileName);
+    return;
+  }
+
+  // ── Step 3 → finish ──
+  if(modalStep===3){
+    closeModal();
+    showScreen(1);
+    renderWorkspace();
+    showToast('Pipeline running — results will appear when ready');
+    return;
+  }
+
+  if(modalStep<totalSteps-1){modalStep++;renderStepBar();renderModalBody();}
+}
+
+/*── OVERRIDE renderModalBody step 1 to show SharePoint instructions ──*/
+var _origRenderModalBody=renderModalBody;
+renderModalBody=function(){
+  if(modalStep===1){
+    var body=document.getElementById('modal-body');
+    var info=document.getElementById('modal-ftr-info');
+    var btnNext=document.getElementById('btn-next');
+    var btnBack=document.getElementById('btn-back');
+    if(info) info.textContent='Step 2 of 4 · Drop the file in SharePoint, then click Next';
+    if(btnNext) btnNext.innerHTML='I\'ve uploaded it — Next <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+    if(btnBack) btnBack.style.display='flex';
+    if(body) body.innerHTML=
+      '<div class="callout success" style="margin-bottom:16px">'
+      +'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>'
+      +'SharePoint RFPInbox has opened in a new tab.</div>'
+      +'<div style="font-size:13px;font-weight:600;margin-bottom:12px">Complete these steps in the new tab:</div>'
+      +'<div style="display:flex;flex-direction:column;gap:10px">'
+      +'<div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg2);border-radius:var(--r-md);border:1px solid var(--border)">'
+      +'<div style="width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">1</div>'
+      +'<div><div style="font-size:12px;font-weight:600;margin-bottom:2px">Drop the PDF into the SharePoint folder</div>'
+      +'<div style="font-size:11px;color:var(--txt2)">Drag <strong>'+uploadedFile+'</strong> from your desktop into the RFPInbox tab</div></div></div>'
+      +'<div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg2);border-radius:var(--r-md);border:1px solid var(--border)">'
+      +'<div style="width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">2</div>'
+      +'<div><div style="font-size:12px;font-weight:600;margin-bottom:2px">Wait for the upload to complete</div>'
+      +'<div style="font-size:11px;color:var(--txt2)">You\'ll see the file appear in the folder — takes just a few seconds</div></div></div>'
+      +'<div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg2);border-radius:var(--r-md);border:1px solid var(--border)">'
+      +'<div style="width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">3</div>'
+      +'<div><div style="font-size:12px;font-weight:600;margin-bottom:2px">Come back here and click "I\'ve uploaded it — Next"</div>'
+      +'<div style="font-size:11px;color:var(--txt2)">The pipeline will trigger automatically. Results appear on the dashboard in ~60 seconds</div></div></div>'
+      +'</div>'
+      +'<div style="margin-top:14px;padding:10px 13px;background:var(--blue-xl);border-radius:var(--r-sm);font-size:11px;color:#0B4380;border:1px solid #BDD9F4">'
+      +'<strong>File selected:</strong> '+uploadedFile+' &nbsp;·&nbsp; <a href="https://optywise.sharepoint.com/sites/RFPAutomation/RFPInbox/Forms/AllItems.aspx" target="_blank" style="color:var(--blue)">Re-open SharePoint RFP-Inbox ↗</a>'
+      +'</div>';
+    return;
+  }
+  _origRenderModalBody();
+};
+
+/*── POLL FOR NEW DATAVERSE ROWS ──*/
+function startResultPolling(fileName){
+  clearInterval(_pollTimer);
+  _pollCount=0;
+  console.log('[RFP] Starting polling for filename:', fileName);
+
+  _pollTimer=setInterval(function(){
+    _pollCount++;
+    console.log('[RFP] Poll attempt', _pollCount, 'for', fileName);
+
+    fetch(FLOW_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})})
+    .then(function(r){return r.json();})
+    .then(function(data){
+      var rows=Array.isArray(data)?data:(data.value||[]);
+      console.log('[RFP] Poll got',rows.length,'rows');
+
+      // Match directly against cr034_rfpfilename
+      var matched=rows.filter(function(r){
+        return r.cr034_rfpfilename===fileName;
+      });
+      console.log('[RFP] Rows matching "'+fileName+'":', matched.length);
+
+      if(matched.length>0){
+        clearInterval(_pollTimer);
+        // Rebuild all data with live rows
+        sections=dvRowsToSections(rows);
+        proposals=dvRowsToProposals(rows);
+        renderDash(proposals);
+        renderWorkspace();
+        renderReview();
+        renderFlagQueue();
+        ic();
+        closeModal();
+        showScreen(0); // go to dashboard to show the new entry
+        showToast('✓ '+matched.length+' AI responses generated for "'+fileName+'"');
+      }
+    })
+    .catch(function(e){console.log('[RFP] Poll error:',e.message);});
+
+    if(_pollCount>=MAX_POLLS){
+      clearInterval(_pollTimer);
+      showToast('Pipeline still running — refresh the page in a minute');
+    }
+  }, POLL_INTERVAL_MS);
+}
+function modalBack(){if(modalStep>0){modalStep--;renderStepBar();renderModalBody();}}
+function openModal(){modalStep=0;uploadedFile='';document.getElementById('modal-overlay').classList.add('open');renderStepBar();renderModalBody();}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('open');
+  clearInterval(_pollTimer); // stop polling if modal is closed
+}
+
+
+/*────────────────────────────────────────────────────
+  MASTER PROPOSAL REPOSITORY
+────────────────────────────────────────────────────*/
+var masterProposals=[
+  {id:1,name:'Sectona PAM Enterprise \u2014 BFSI',ver:'v3.2',industry:'Banking & Financial',product:'PAM Core + Vault',owner:'Rohan M.',updated:'15 May 2026',status:'active',isDefault:true,docs:4},
+  {id:2,name:'Sectona PAM \u2014 Government & PSU',ver:'v2.8',industry:'Government / PSU',product:'PAM Core + Governance',owner:'Saee H.',updated:'8 Apr 2026',status:'active',isDefault:false,docs:3},
+  {id:3,name:'Sectona Zero Trust Platform',ver:'v1.5',industry:'IT & Technology',product:'Zero Trust + PAM',owner:'Amey P.',updated:'2 Mar 2026',status:'active',isDefault:false,docs:5},
+  {id:4,name:'Sectona Cloud PAM (AWS/Azure)',ver:'v2.1',industry:'Cloud / SaaS',product:'Cloud PAM',owner:'Rohan M.',updated:'20 Jan 2026',status:'active',isDefault:false,docs:3},
+  {id:5,name:'Sectona Legacy PAM v4.x',ver:'v4.1',industry:'All Industries',product:'PAM Core',owner:'Saee H.',updated:'10 Oct 2025',status:'archived',isDefault:false,docs:6},
+  {id:6,name:'Sectona Healthcare PAM',ver:'v1.0',industry:'Healthcare',product:'PAM Core + Compliance',owner:'Amey P.',updated:'5 Jun 2025',status:'archived',isDefault:false,docs:2}
+];
+
+function mpKpis(){
+  var total=masterProposals.length;
+  var active=masterProposals.filter(function(p){return p.status==='active';}).length;
+  var archived=masterProposals.filter(function(p){return p.status==='archived';}).length;
+  var def=masterProposals.filter(function(p){return p.isDefault;}).length;
+  var e;
+  e=document.getElementById('mp-kpi-total');if(e)e.textContent=total;
+  e=document.getElementById('mp-kpi-default');if(e)e.textContent=def;
+  e=document.getElementById('mp-kpi-active');if(e)e.textContent=active;
+  e=document.getElementById('mp-kpi-archived');if(e)e.textContent=archived;
+  e=document.getElementById('mp-src-label');if(e)e.textContent=total+' master documents \u00b7 '+active+' active';
+}
+
+function renderMasterProposals(subset){
+  var data=subset||masterProposals;
+  var rows='';
+  data.forEach(function(p){
+    var archived=p.status==='archived';
+    var statusHtml=archived
+      ?'<span style="font-size:9.5px;background:#E0E6F0;color:var(--txt3);padding:2px 8px;border-radius:10px">Archived</span>'
+      :(p.isDefault
+        ?'<span style="font-size:9.5px;background:#DFF0FB;color:#0E5A9A;padding:2px 8px;border-radius:10px;font-weight:700">Default</span>'
+        :'<span style="font-size:9.5px;background:var(--green-bg);color:var(--green-txt);padding:2px 8px;border-radius:10px">Active</span>');
+    var defaultBadge=p.isDefault?'<span style="font-size:9px;background:var(--navy);color:#fff;padding:1px 6px;border-radius:4px;margin-left:5px">DEFAULT</span>':'';
+    var actBtns='';
+    if(archived){
+      actBtns='<button class="btn btn-sm" style="font-size:10px" onclick="unarchiveMp('+p.id+')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>Restore</button>';
+    } else {
+      actBtns='<button class="btn btn-sm" style="font-size:10px" onclick="editMpModal('+p.id+')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Edit</button>';
+      if(!p.isDefault){actBtns+=' <button class="btn btn-sm" style="font-size:10px;padding:4px 7px" title="Set as default" onclick="setDefaultMp('+p.id+')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>';}
+      actBtns+=' <button class="btn btn-sm" style="font-size:10px;padding:4px 7px" title="Archive" onclick="archiveMp('+p.id+')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></button>';
+    }
+    var bg=archived?'var(--bg2)':'var(--white)';
+    rows+='<div style="display:grid;grid-template-columns:2.4fr 90px 130px 130px 90px 90px 140px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);font-size:11.5px;background:'+bg+'">'
+      +'<div><div style="font-size:12px;font-weight:600;'+(archived?'color:var(--txt3)':'')+'">'+p.name+defaultBadge+'</div>'
+      +'<div style="font-size:10px;color:var(--txt3);margin-top:2px">'+p.docs+' documents &middot; Updated '+p.updated+'</div></div>'
+      +'<div style="color:var(--txt2)">'+p.ver+'</div>'
+      +'<div style="color:var(--txt2);font-size:11px">'+p.industry+'</div>'
+      +'<div style="color:var(--txt2);font-size:11px">'+p.product+'</div>'
+      +'<div style="color:var(--txt2)">'+p.owner+'</div>'
+      +'<div>'+statusHtml+'</div>'
+      +'<div style="display:flex;gap:4px;flex-wrap:wrap">'+actBtns+'</div>'
+      +'</div>';
+  });
+  if(!rows){rows='<div style="padding:24px;text-align:center;color:var(--txt3);font-size:12px">No proposals match.</div>';}
+  var el=document.getElementById('mp-rows');
+  if(el){el.innerHTML=rows;ic();}
+  mpKpis();
+}
+
+function filterMasterProposals(){
+  var q=(document.getElementById('mp-search').value||'').toLowerCase();
+  renderMasterProposals(masterProposals.filter(function(p){return(p.name+p.industry+p.product+p.owner).toLowerCase().indexOf(q)>=0;}));
+}
+
+function setDefaultMp(id){
+  masterProposals.forEach(function(p){p.isDefault=(p.id===id);});
+  renderMasterProposals();showToast('Default proposal template updated');
+}
+function archiveMp(id){
+  var p=masterProposals.find(function(x){return x.id===id;});
+  if(p&&!p.isDefault){p.status='archived';}
+  else if(p&&p.isDefault){showToast('Cannot archive the default template \u2014 set another first');return;}
+  renderMasterProposals();showToast('Proposal archived');
+}
+function unarchiveMp(id){
+  var p=masterProposals.find(function(x){return x.id===id;});
+  if(p){p.status='active';}
+  renderMasterProposals();showToast('Proposal restored to active');
+}
+function editMpModal(id){
+  var p=masterProposals.find(function(x){return x.id===id;});
+  if(!p)return;
+  openMpModal(p);
+}
+
+function openMpModal(existing){
+  var isEdit=!!existing;
+  var overlay=document.createElement('div');
+  overlay.id='mp-overlay';
+  overlay.style.cssText='position:fixed;inset:0;background:rgba(8,16,40,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:1000';
+  overlay.innerHTML=
+    '<div style="background:var(--white);border-radius:var(--r-lg);width:580px;max-width:calc(100vw - 32px);box-shadow:0 32px 100px rgba(0,0,0,.25);overflow:hidden;animation:slideup .22s ease">'
+    +'<div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">'
+    +'<span style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>'+(isEdit?'Edit':'Add')+' Master Proposal</span>'
+    +'<button id="mp-close-btn" style="border:none;background:none;cursor:pointer;padding:5px;border-radius:6px;display:flex;align-items:center;color:var(--txt3)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>'
+    +'</div>'
+    +'<div style="padding:20px;display:flex;flex-direction:column;gap:12px">'
+    +'<div class="form-row single"><div class="form-group"><label class="form-label">Proposal Name</label><input class="form-input" id="mpn-name" placeholder="e.g. Sectona PAM \u2014 Healthcare Sector" value="'+(isEdit?existing.name:'')+'"/></div></div>'
+    +'<div class="form-row"><div class="form-group"><label class="form-label">Version</label><input class="form-input" id="mpn-ver" placeholder="e.g. v1.0" value="'+(isEdit?existing.ver:'')+'"/></div>'
+    +'<div class="form-group"><label class="form-label">Owner</label><input class="form-input" id="mpn-owner" placeholder="e.g. Rohan M." value="'+(isEdit?existing.owner:'')+'"/></div></div>'
+    +'<div class="form-row"><div class="form-group"><label class="form-label">Industry</label><select class="form-input" id="mpn-ind"><option>Banking &amp; Financial</option><option>Government / PSU</option><option>Healthcare</option><option>IT &amp; Technology</option><option>Manufacturing</option><option>Insurance</option><option>Cloud / SaaS</option><option>All Industries</option></select></div>'
+    +'<div class="form-group"><label class="form-label">Product Line</label><select class="form-input" id="mpn-pl"><option>PAM Core</option><option>PAM Core + Vault</option><option>PAM Core + Governance</option><option>Cloud PAM</option><option>Zero Trust + PAM</option><option>PAM Core + Compliance</option></select></div></div>'
+    +'<div class="form-row single"><div class="form-group"><label class="form-label">Upload Document(s) <small>(PDF or DOCX)</small></label>'
+    +'<div id="mpn-drop" style="border:2px dashed var(--border2);border-radius:var(--r-md);padding:22px;text-align:center;cursor:pointer;background:var(--bg2)">'
+    +'<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--txt3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>'
+    +'<div style="font-size:12px;font-weight:600;color:var(--txt2)">Drop files here or click to browse</div>'
+    +'<div style="font-size:10.5px;color:var(--txt3);margin-top:3px">PDF, DOCX &middot; max 50MB per file</div>'
+    +'</div></div></div>'
+    +'<div style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="mpn-default"'+(isEdit&&existing.isDefault?' checked':'')+'><label for="mpn-default" style="font-size:11.5px;cursor:pointer">Set as default proposal template</label></div>'
+    +'</div>'
+    +'<div style="padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:var(--bg2)">'
+    +'<button id="mp-cancel-btn" class="btn btn-sm">Cancel</button>'
+    +'<button id="mp-save-btn" class="btn btn-primary btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'+(isEdit?'Save Changes':'Save &amp; Index')+'</button>'
+    +'</div>'
+    +'</div>';
+  document.body.appendChild(overlay);
+  ic();
+  document.getElementById('mp-close-btn').addEventListener('click',function(){overlay.remove();});
+  document.getElementById('mp-cancel-btn').addEventListener('click',function(){overlay.remove();});
+  document.getElementById('mpn-drop').addEventListener('click',function(){showToast('File upload: connect to SharePoint in production');});
+  overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
+  if(isEdit){
+    var indEl=document.getElementById('mpn-ind');
+    for(var i=0;i<indEl.options.length;i++){if(indEl.options[i].text.indexOf(existing.industry)>=0)indEl.selectedIndex=i;}
+    var plEl=document.getElementById('mpn-pl');
+    for(var i=0;i<plEl.options.length;i++){if(plEl.options[i].text===existing.product)plEl.selectedIndex=i;}
+  }
+  document.getElementById('mp-save-btn').addEventListener('click',function(){
+    var nameVal=document.getElementById('mpn-name').value.trim();
+    if(!nameVal){showToast('Please enter a proposal name');return;}
+    var isDef=document.getElementById('mpn-default').checked;
+    if(isDef){masterProposals.forEach(function(p){p.isDefault=false;});}
+    if(isEdit){
+      existing.name=nameVal;
+      existing.ver=document.getElementById('mpn-ver').value||existing.ver;
+      existing.owner=document.getElementById('mpn-owner').value||existing.owner;
+      existing.industry=document.getElementById('mpn-ind').value;
+      existing.product=document.getElementById('mpn-pl').value;
+      existing.isDefault=isDef;
+    } else {
+      masterProposals.unshift({id:Date.now(),name:nameVal,ver:document.getElementById('mpn-ver').value||'v1.0',
+        industry:document.getElementById('mpn-ind').value,product:document.getElementById('mpn-pl').value,
+        owner:document.getElementById('mpn-owner').value||'\u2014',updated:'Today',status:'active',isDefault:isDef,docs:0});
+    }
+    overlay.remove();
+    renderMasterProposals();
+    showToast(isEdit?'Master proposal updated':'Master proposal saved and indexed \u2713');
+  });
+}
+
+/*────────────────────────────────────────────────────
+  FINE-TUNING Q&A
+────────────────────────────────────────────────────*/
+var qaEntries=[
+  {id:1,q:'Does Sectona support Just-In-Time (JIT) access?',a:'Yes. Sectona provides JIT access with multi-level approval workflows and configurable time-bound access windows. Access is automatically revoked after the defined window expires, reducing standing privilege risk.',cat:'Access Control',area:'PAM Core',tags:['JIT','Zero Trust','Just-in-Time'],owner:'Rohan M.',status:'Approved',updated:'20 May 2026',uses:12},
+  {id:2,q:'What SIEM integrations does Sectona support natively?',a:'Sectona integrates natively with Splunk, IBM QRadar, Micro Focus ArcSight, and AlienVault via Syslog. Additional platforms can be integrated via REST API. Session events, access logs, and risk alerts are forwarded in real time.',cat:'Integration',area:'Integrations',tags:['SIEM','Splunk','QRadar','ArcSight'],owner:'Saee H.',status:'Approved',updated:'18 May 2026',uses:9},
+  {id:3,q:'Does Sectona support privileged access for cloud workloads on AWS and Azure?',a:'Yes. Sectona\u2019s Cloud PAM module supports discovery and onboarding of EC2 instances, RDS databases, Azure VMs, Azure SQL, and GCP compute instances. IAM role-based access is supported alongside SSH key and dynamic secret management.',cat:'Discovery',area:'Cloud PAM',tags:['AWS','Azure','Cloud','IaaS'],owner:'Amey P.',status:'Approved',updated:'15 May 2026',uses:7},
+  {id:4,q:'Can Sectona integrate with ServiceNow for ticketed access?',a:'Yes. Sectona integrates bi-directionally with ServiceNow ITSM. A valid ticket is required before a privileged session is initiated, validated in real time and linked to the session for audit purposes.',cat:'Integration',area:'Integrations',tags:['ServiceNow','ITSM','Ticketing'],owner:'Rohan M.',status:'Approved',updated:'12 May 2026',uses:5},
+  {id:5,q:'What MFA options are supported for privileged access?',a:'Sectona supports RSA SecureID, Google Authenticator, Microsoft Authenticator, Duo Security, RADIUS-based OTP, and TOTP. SAML 2.0 and LDAP-based MFA via Okta, Azure AD, OneLogin, and Ping Identity are also supported.',cat:'Authentication',area:'PAM Core',tags:['MFA','2FA','RSA','Duo','RADIUS'],owner:'Saee H.',status:'Approved',updated:'10 May 2026',uses:14},
+  {id:6,q:'Does Sectona support session recording and playback?',a:'Yes. All privileged sessions (RDP, SSH, database, application) are video-recorded. Recordings are AES-256 encrypted, tamper-proof, and stored with full metadata. Administrators can search and replay sessions from the console.',cat:'Session Management',area:'Session Manager',tags:['Recording','RDP','SSH','Audit'],owner:'Amey P.',status:'Approved',updated:'8 May 2026',uses:11},
+  {id:7,q:'Is Sectona certified for ISO 27001 compliance?',a:'Yes. Sectona is ISO/IEC 27001:2022 certified. The platform also supports compliance with PCI-DSS, SOX, HIPAA, and GDPR through audit logging, access certification, and reporting modules.',cat:'Compliance',area:'Access Governance',tags:['ISO27001','Compliance','PCI-DSS','SOX'],owner:'Rohan M.',status:'Approved',updated:'5 May 2026',uses:8},
+  {id:8,q:'What encryption standards are used for the password vault?',a:'Sectona\u2019s password vault uses AES-256-GCM encryption at rest and TLS 1.3 in transit. Keys are managed using a hierarchical key management system with FIPS 140-2 Level 2 certified HSM support.',cat:'Encryption',area:'Password Vault',tags:['AES-256','Encryption','FIPS','HSM'],owner:'Saee H.',status:'Approved',updated:'2 May 2026',uses:6}
+];
+
+var qaPending=[
+  {id:101,q:'Does Sectona support Kubernetes privileged access?',a:'Sectona provides PAM for Kubernetes clusters via dynamic secrets and short-lived credentials. Kubernetes API server access can be brokered through Sectona\u2019s session manager.',cat:'Session Management',area:'Cloud PAM',tags:['Kubernetes','K8s','Container'],owner:'Amey P.',updated:'30 May 2026'},
+  {id:102,q:'Can Sectona manage privileges for OT/SCADA systems?',a:'Sectona supports OT/SCADA environments through protocol-level proxies for Modbus, DNP3, and IEC 61850. Industrial control system accounts can be managed in the vault with time-based checkout.',cat:'Access Control',area:'PAM Core',tags:['OT','SCADA','ICS'],owner:'Rohan M.',updated:'29 May 2026'},
+  {id:103,q:'Does Sectona provide API access management?',a:'Yes. Sectona supports API secrets management with dynamic credential issuance, rotation, and revocation for REST APIs. Integration with HashiCorp Vault and AWS Secrets Manager is supported.',cat:'Integration',area:'Integrations',tags:['API','Secrets','HashiCorp'],owner:'Saee H.',updated:'28 May 2026'}
+];
+
+function updateQaBadges(){
+  var ae=document.getElementById('qa-approved-badge');
+  var pe=document.getElementById('qa-pending-badge');
+  if(ae)ae.textContent=qaEntries.filter(function(e){return e.status==='Approved';}).length+' Approved';
+  if(pe)pe.textContent=qaPending.length+' Pending';
+}
+
+function showQaTab(i){
+  var tabs=['qa-s0','qa-s1','qa-s2'];
+  tabs.forEach(function(s,j){
+    var el=document.getElementById(s);
+    if(el)el.style.display=j===i?'flex':'none';
+  });
+  for(var j=0;j<3;j++){
+    var t=document.getElementById('qa-t'+j);
+    if(t)t.classList.toggle('ac',j===i);
+  }
+}
+
+function renderQaList(subset){
+  var q=(document.getElementById('qa-search')||{value:''}).value.toLowerCase();
+  var cat=(document.getElementById('qa-cat-filter')||{value:''}).value;
+  var st=(document.getElementById('qa-status-filter')||{value:''}).value;
+  var data=subset||qaEntries;
+  if(q)data=data.filter(function(e){return(e.q+e.a+e.tags.join(' ')).toLowerCase().indexOf(q)>=0;});
+  if(cat)data=data.filter(function(e){return e.cat===cat;});
+  if(st)data=data.filter(function(e){return e.status===st;});
+  var cl=document.getElementById('qa-count-label');
+  if(cl)cl.textContent='Showing '+data.length+' of '+qaEntries.length+' entries';
+  var html='';
+  data.forEach(function(e){
+    var isApproved=e.status==='Approved';
+    var stBg=isApproved?'var(--green-bg)':'var(--amber-bg)';
+    var stTxt=isApproved?'var(--green-txt)':'var(--amber-txt)';
+    var tagHtml=e.tags.map(function(t){return '<span style="font-size:9.5px;background:var(--border);color:var(--txt2);padding:1px 7px;border-radius:10px">#'+t+'</span>';}).join('');
+    html+='<div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-sm)">'
+      +'<div style="padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg2)">'
+      +'<div style="display:flex;align-items:center;gap:7px">'
+      +'<span style="font-size:9.5px;background:var(--purple-bg);color:var(--purple-txt);padding:2px 8px;border-radius:4px;font-weight:700">'+e.cat+'</span>'
+      +'<span style="font-size:9.5px;background:var(--blue-xl);color:var(--blue);padding:2px 8px;border-radius:4px">'+e.area+'</span>'
+      +'</div>'
+      +'<div style="display:flex;align-items:center;gap:8px">'
+      +'<span style="font-size:9.5px;background:'+stBg+';color:'+stTxt+';padding:2px 9px;border-radius:4px;font-weight:700">'+e.status+'</span>'
+      +'<span style="font-size:10px;color:var(--txt3)">Used '+e.uses+'\u00d7 \u00b7 '+e.owner+' \u00b7 '+e.updated+'</span>'
+      +'</div>'
+      +'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1.6fr;border-bottom:1px solid var(--border)">'
+      +'<div style="padding:12px 14px;border-right:1px solid var(--border);background:var(--bg2)">'
+      +'<div style="font-size:9.5px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>Question</div>'
+      +'<div style="font-size:12px;font-weight:600;color:var(--txt1);line-height:1.6">'+e.q+'</div>'
+      +'<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:3px">'+tagHtml+'</div>'
+      +'</div>'
+      +'<div style="padding:12px 14px">'
+      +'<div style="font-size:9.5px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="m9 12 2 2 4-4"/></svg>Standard Answer</div>'
+      +'<div style="font-size:11.5px;color:var(--txt1);line-height:1.7">'+e.a+'</div>'
+      +'</div>'
+      +'</div>'
+      +'<div style="padding:8px 14px;display:flex;gap:6px;align-items:center">'
+      +'<button class="btn btn-sm" style="font-size:10.5px" onclick="editQaEntry('+e.id+')"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Edit</button>'
+      
+      +'<button class="btn btn-danger btn-sm" style="font-size:10.5px" onclick="deleteQaEntry('+e.id+')"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>Delete</button>'
+      +'<span style="margin-left:auto;font-size:10px;color:var(--txt3)">ID: '+e.id+'</span>'
+      +'</div>'
+      +'</div>';
+  });
+  if(!html){html='<div style="text-align:center;padding:30px;color:var(--txt3);font-size:12px">No Q&amp;A entries match your filters.</div>';}
+  var el=document.getElementById('qa-list');
+  if(el){el.innerHTML=html;ic();}
+  updateQaBadges();
+}
+
+function filterQa(){renderQaList();}
+
+function renderQaPending(){
+  var html='';
+  qaPending.forEach(function(e){
+    var tagHtml=e.tags.map(function(t){return '<span style="font-size:9.5px;background:var(--border);color:var(--txt2);padding:1px 7px;border-radius:10px">#'+t+'</span>';}).join('');
+    html+='<div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-sm)">'
+      +'<div style="padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--amber-bg)">'
+      +'<div style="display:flex;align-items:center;gap:7px">'
+      +'<span style="font-size:9.5px;background:var(--purple-bg);color:var(--purple-txt);padding:2px 8px;border-radius:4px;font-weight:700">'+e.cat+'</span>'
+      +'<span style="font-size:9.5px;background:var(--blue-xl);color:var(--blue);padding:2px 8px;border-radius:4px">'+e.area+'</span>'
+      +'</div>'
+      +'<div style="display:flex;align-items:center;gap:8px">'
+      +'<span style="font-size:9.5px;background:var(--amber-bg);color:var(--amber-txt);padding:2px 9px;border-radius:4px;font-weight:700;border:1px solid #F2C070">Pending Approval</span>'
+      +'<span style="font-size:10px;color:var(--txt3)">By '+e.owner+' \u00b7 '+e.updated+'</span>'
+      +'</div>'
+      +'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1.6fr;border-bottom:1px solid var(--border)">'
+      +'<div style="padding:12px 14px;border-right:1px solid var(--border);background:var(--bg2)">'
+      +'<div style="font-size:9.5px;font-weight:700;color:var(--txt2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Question</div>'
+      +'<div style="font-size:12px;font-weight:600;line-height:1.6">'+e.q+'</div>'
+      +'<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:3px">'+tagHtml+'</div>'
+      +'</div>'
+      +'<div style="padding:12px 14px">'
+      +'<div style="font-size:9.5px;font-weight:700;color:var(--txt2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Proposed Answer</div>'
+      +'<div style="font-size:11.5px;line-height:1.7">'+e.a+'</div>'
+      +'</div>'
+      +'</div>'
+      +'<div style="padding:8px 14px;display:flex;gap:6px;background:var(--bg2)">'
+      +'<button class="btn btn-success btn-sm" style="font-size:10.5px" onclick="approveQaEntry('+e.id+')"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Approve &amp; Add to KB</button>'
+      +'<button class="btn btn-sm" style="font-size:10.5px" onclick="requestQaChanges('+e.id+')"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Request Changes</button>'
+      +'<button class="btn btn-danger btn-sm" style="font-size:10.5px" onclick="rejectQaEntry('+e.id+')"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Reject</button>'
+      +'</div>'
+      +'</div>';
+  });
+  if(!html){html='<div style="text-align:center;padding:30px;color:var(--txt3);font-size:12px">No entries pending approval.</div>';}
+  var el=document.getElementById('qa-pending-list');
+  if(el){el.innerHTML=html;ic();}
+  updateQaBadges();
+}
+
+function approveQaEntry(id){
+  var idx=qaPending.findIndex(function(x){return x.id===id;});
+  if(idx<0)return;
+  var e=qaPending.splice(idx,1)[0];
+  e.status='Approved';e.uses=0;e.updated='Today';
+  qaEntries.push(e);
+  renderQaList();renderQaPending();
+  showToast('Q&A entry approved and added to knowledge base \u2713');
+}
+function rejectQaEntry(id){
+  qaPending=qaPending.filter(function(x){return x.id!==id;});
+  renderQaPending();showToast('Entry rejected');
+}
+function requestQaChanges(id){showToast('Revision request sent to submitter');}
+function deleteQaEntry(id){
+  qaEntries=qaEntries.filter(function(x){return x.id!==id;});
+  renderQaList();showToast('Entry deleted');
+}
+function editQaEntry(id){
+  var e=qaEntries.find(function(x){return x.id===id;});
+  if(!e)return;
+  document.getElementById('qa-new-q').value=e.q;
+  document.getElementById('qa-new-a').value=e.a;
+  if(document.getElementById('qa-new-cat'))document.getElementById('qa-new-cat').value=e.cat;
+  if(document.getElementById('qa-new-area'))document.getElementById('qa-new-area').value=e.area;
+  if(document.getElementById('qa-new-tags'))document.getElementById('qa-new-tags').value=e.tags.join(', ');
+  if(document.getElementById('qa-new-owner'))document.getElementById('qa-new-owner').value=e.owner;
+  showQaTab(1);
+  showToast('Loaded for editing \u2014 re-submit to update');
+}
+
+function saveQaEntry(asPending){
+  var q=(document.getElementById('qa-new-q').value||'').trim();
+  var a=(document.getElementById('qa-new-a').value||'').trim();
+  if(!q||!a){showToast('Question and Answer are both required');return;}
+  var tags=(document.getElementById('qa-new-tags').value||'').split(',').map(function(t){return t.trim();}).filter(Boolean);
+  var entry={
+    id:Date.now(),q:q,a:a,
+    cat:document.getElementById('qa-new-cat').value||'General',
+    area:document.getElementById('qa-new-area').value||'PAM Core',
+    tags:tags,
+    owner:document.getElementById('qa-new-owner').value||'You',
+    updated:'Today',uses:0,
+    status:asPending?'Pending':'Draft'
+  };
+  if(asPending){
+    qaPending.push(entry);
+    showQaTab(2);renderQaPending();
+    showToast('Submitted for approval');
+  } else {
+    entry.status='Draft';
+    qaEntries.push(entry);
+    showQaTab(0);renderQaList();
+    showToast('Saved as draft');
+  }
+  document.getElementById('qa-new-q').value='';
+  document.getElementById('qa-new-a').value='';
+  if(document.getElementById('qa-new-tags'))document.getElementById('qa-new-tags').value='';
+  if(document.getElementById('qa-new-owner'))document.getElementById('qa-new-owner').value='';
+}
+
+/*── POWER AUTOMATE FLOW URL (GET responses) ──*/
+var FLOW_URL = 'https://7206b335f18aea7e99fd09bf9fc0e8.d1.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/203baae5411b4d68837a32187ec18e23/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=11AGiBv-jd310_gbPcXK0vrYIXaSLigkcU0k-iWB5fI';
+
+/*── POWER AUTOMATE UPLOAD FLOW URL ──*/
+var UPLOAD_FLOW_URL = 'https://7206b335f18aea7e99fd09bf9fc0e8.d1.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/0c659423662c415e8d34fea36f075ceb/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=EhSC4SvKKIOvLZC6Fyz7vTKaNYs-vbEC1r1tGmzGA6U';
+
+/*── STATE for upload polling ──*/
+var _uploadFileName   = '';
+var _pollTimer        = null;
+var _pollCount        = 0;
+var MAX_POLLS         = 18;   // 18 × 10 s = 3 min timeout
+var POLL_INTERVAL_MS  = 10000;
+
+/*── RESPONSE LABEL MAP ──*/
+function aiResponseLabel(val){
+  if(val===341440000)return'Yes';
+  if(val===341440001)return'No';
+  if(val===341440002)return'Partial';
+  return String(val||'—');
+}
+
+/*── LOADING OVERLAY ──*/
+function showLoading(msg){
+  var el=document.getElementById('dv-loading');
+  if(!el){
+    el=document.createElement('div');
+    el.id='dv-loading';
+    el.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(13,31,56,.72);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
+    el.innerHTML='<div style="width:38px;height:38px;border:3px solid rgba(255,255,255,.2);border-top-color:#3EA8F5;border-radius:50%;animation:spin .7s linear infinite"></div>'
+      +'<div id="dv-loading-msg" style="color:#fff;font-size:13px;font-family:var(--font)">'+msg+'</div>'
+      +'<style>@keyframes spin{to{transform:rotate(360deg)}}</style>';
+    document.body.appendChild(el);
+  } else {
+    document.getElementById('dv-loading-msg').textContent=msg;
+    el.style.display='flex';
+  }
+}
+function hideLoading(){
+  var el=document.getElementById('dv-loading');
+  if(el)el.style.display='none';
+}
+
+/*── MAP DATAVERSE ROWS → sections array ──*/
+function dvRowsToSections(rows){
+  return rows.map(function(r,i){
+    var respLabel=aiResponseLabel(r.cr034_airesponse);
+    var conf=r.cr034_aiconfidence!=null?Math.round(r.cr034_aiconfidence*100):null;
+    var status='review';
+    if(conf!=null){
+      if(conf>=85)status='auto';
+      else if(conf<50)status='flagged';
+    }
+    return {
+      id:'dv'+i,
+      title:r.cr034_rfpquestion||'(No question)',
+      conf:conf,
+      status:status,
+      src:'Dataverse',
+      clauseId:r.cr034_clauseid||String(i+1),
+      response:respLabel,
+      url:r.cr034_urlreference||'',
+      sourceDoc:r.cr034_rfpfilename||'',
+      page:0,
+      rfpReq:r.cr034_rfpquestion||'',
+      content:r.cr034_detailedremark||''
+    };
+  });
+}
+
+/*── MAP DATAVERSE ROWS → proposals dashboard ──*/
+function dvRowsToProposals(rows){
+  // Group by RFP file name
+  var groups={};
+  rows.forEach(function(r){
+    var fname=r.cr034_rfpfilename||'Unknown RFP';
+    if(!groups[fname])groups[fname]={fname:fname,rows:[],flagged:0};
+    groups[fname].rows.push(r);
+    var resp=aiResponseLabel(r.cr034_airesponse);
+    if(resp==='No'||resp==='Partial')groups[fname].flagged++;
+  });
+  return Object.values(groups).map(function(g,i){
+    var confs=g.rows.map(function(r){return r.cr034_aiconfidence!=null?Math.round(r.cr034_aiconfidence*100):0;});
+    var avgConf=confs.length?Math.round(confs.reduce(function(a,b){return a+b;},0)/confs.length):0;
+    return {
+      id:i+1,
+      title:g.fname.replace(/\.pdf$/i,'').replace(/_/g,' '),
+      org:'Sectona PAM',
+      conf:avgConf,
+      flagged:g.flagged,
+      status:avgConf>=85?'Finalised':avgConf>=50?'In Review':'Needs Review',
+      rev:'AI Generated',
+      stage:avgConf>=85?'finalised':avgConf>=50?'review':'flagged',
+      deadline:'—',
+      _rows:g.rows
+    };
+  });
+}
+
+/*── FETCH FROM POWER AUTOMATE FLOW ──*/
+function fetchDataverse(onSuccess){
+  showLoading('Connecting to Dataverse…');
+
+  fetch(FLOW_URL, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({})
+  })
+  .then(function(resp){
+    console.log('[RFP] GET flow HTTP status:', resp.status);
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    return resp.json();
+  })
+  .then(function(data){
+    hideLoading();
+    console.log('[RFP] GET flow raw response:', JSON.stringify(data).substring(0,500));
+
+    // Handle both {value:[...]} and plain array responses
+    var rows=[];
+    if(Array.isArray(data)) rows=data;
+    else if(data && Array.isArray(data.value)) rows=data.value;
+    else if(data && typeof data==='object'){
+      // try first array-valued key
+      var keys=Object.keys(data);
+      for(var i=0;i<keys.length;i++){
+        if(Array.isArray(data[keys[i]])){rows=data[keys[i]];break;}
+      }
+    }
+
+    console.log('[RFP] Rows found:', rows.length);
+    if(rows.length>0) console.log('[RFP] First row keys:', Object.keys(rows[0]).join(', '));
+
+    if(rows.length===0){
+      showToast('Dataverse connected — no rows yet');
+      useMockData();
+      if(onSuccess) onSuccess(0);
+      return;
+    }
+
+    sections=dvRowsToSections(rows);
+    proposals=dvRowsToProposals(rows);
+    renderDash(proposals);
+    renderWorkspace();
+    renderReview();
+    renderFlagQueue();
+    ic();
+    showToast('✓ Loaded '+rows.length+' live responses from Dataverse');
+    if(onSuccess) onSuccess(rows.length);
+  })
+  .catch(function(err){
+    hideLoading();
+    console.error('[RFP] GET flow error:', err.message);
+    showToast('GET flow error: '+err.message+' — showing demo data');
+    useMockData();
+    if(onSuccess) onSuccess(-1);
+  });
+}
+
+function useMockData(){
+  renderDash(proposals);
+  renderWorkspace();
+  renderReview();
+  renderFlagQueue();
+  ic();
+}
+
+/*── INIT ──*/
+fetchDataverse();
+</script>
+</body>
+</html>

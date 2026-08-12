@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Secrets — never commit. Azure/Mongo/JWT credentials live here.
+.env
+.env.local
+*.env
+!.env.example
+
+# Uploads are runtime artefacts, not source
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Build output
+dist/
+dist-ssr/
+
+# Large media — reference material, not source (224MB of screen recordings)
+*.mp4
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.sw?
+
+# Logs
+logs/
+*.log
+npm-debug.log*

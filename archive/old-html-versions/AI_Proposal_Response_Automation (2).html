@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Sectona · AI Proposal Response Automation</title>
+<script src="https://unpkg.com/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<style>
+:root{
+  --b:#0078D4;--bd:#005A9E;--bdd:#004578;--bl:#C7E0F4;--bll:#EFF6FC;
+  --g:#107C10;--gl:#DFF6DD;--y:#FFB900;--yl:#FFF4CE;
+  --r:#D13438;--rl:#FDE7E9;--o:#CA5010;--ol:#FDEFE4;
+  --pu:#6B50D7;--pul:#EDE9FF;
+  --n0:#FFFFFF;--n10:#FAF9F8;--n20:#F3F2F1;--n30:#EDEBE9;
+  --n40:#E1DFDD;--n50:#C8C6C4;--n60:#A19F9D;--n70:#605E5C;
+  --n80:#3B3A39;--n90:#323130;--n100:#201F1E;
+  --hdr:#0F1C2E;--rail:#1B2A3B;
+  --f:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;
+  --s2:0 1.6px 3.6px rgba(0,0,0,.13),0 .3px .9px rgba(0,0,0,.1);
+  --s4:0 3.2px 7.2px rgba(0,0,0,.13),0 .6px 1.8px rgba(0,0,0,.1);
+  --s16:0 12.8px 28.8px rgba(0,0,0,.18),0 2.4px 7.2px rgba(0,0,0,.13);
+  --s64:0 25.6px 57.6px rgba(0,0,0,.22),0 4.8px 14.4px rgba(0,0,0,.15);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--f);background:var(--n20);color:var(--n90);overflow:hidden}
+svg{display:inline-block;vertical-align:middle;flex-shrink:0}
+.shell{height:100vh;display:flex;flex-direction:column;background:var(--n0);max-width:1480px;margin:0 auto;box-shadow:var(--s16)}
+
+/* ── APP HEADER ── */
+.app-hdr{height:48px;background:var(--hdr);display:flex;align-items:center;padding:0 8px 0 0;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,.06);position:relative;z-index:200}
+.hdr-menu{width:48px;height:48px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.65);cursor:pointer;border-radius:4px;transition:background .15s,color .15s}
+.hdr-menu:hover{background:rgba(255,255,255,.1);color:#fff}
+.hdr-brand{display:flex;align-items:center;gap:8px;padding:0 14px;border-right:1px solid rgba(255,255,255,.1);margin-right:10px;height:100%}
+.copilot-badge{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#6B50D7,#0078D4);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:.02em}
+.hdr-title{color:rgba(255,255,255,.88);font-size:13px;font-weight:600}
+.hdr-search{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:0 11px;height:28px;cursor:text;margin:0 12px;flex:1;max-width:380px;transition:background .15s}
+.hdr-search:hover{background:rgba(255,255,255,.13)}
+.hdr-search span{font-size:11.5px;color:rgba(255,255,255,.38)}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:2px}
+.hbtn{width:32px;height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,.65);transition:background .15s,color .15s;position:relative}
+.hbtn:hover{background:rgba(255,255,255,.1);color:#fff}
+.nbadge{position:absolute;top:5px;right:5px;width:6px;height:6px;background:var(--r);border-radius:50%;border:1.5px solid var(--hdr)}
+.autosave{display:flex;align-items:center;gap:5px;font-size:10.5px;color:rgba(255,255,255,.4);padding:0 12px;border-left:1px solid rgba(255,255,255,.1);margin-left:4px;white-space:nowrap}
+.autosave.saving{color:rgba(255,255,255,.65)}
+.pres-grp{display:flex;align-items:center;padding:0 8px;border-left:1px solid rgba(255,255,255,.1);margin-left:4px}
+.pav{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;cursor:pointer;position:relative;border:2px solid var(--hdr);margin-left:-6px;transition:transform .15s;flex-shrink:0}
+.pav:first-child{margin-left:0}
+.pav:hover{transform:translateY(-2px);z-index:1}
+.pdot{position:absolute;bottom:-1px;right:-1px;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--hdr)}
+.pd-g{background:#6BB700}.pd-y{background:#FFB900}.pd-r{background:var(--r)}
+.hdr-sep{width:1px;height:24px;background:rgba(255,255,255,.1);margin:0 4px}
+
+/* ── BODY ── */
+.app-body{display:flex;flex:1;min-height:0;overflow:hidden}
+
+/* ── LEFT RAIL ── */
+.rail{width:48px;background:var(--rail);display:flex;flex-direction:column;align-items:center;padding:4px 0;flex-shrink:0;border-right:1px solid rgba(255,255,255,.05)}
+.ri{width:40px;height:40px;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,.5);margin:2px 0;transition:background .14s,color .14s;position:relative;flex-shrink:0}
+.ri:hover{background:rgba(255,255,255,.1);color:rgba(255,255,255,.88)}
+.ri.ac{background:rgba(0,120,212,.22);color:#fff}
+.ri.ac::before{content:'';position:absolute;left:0;top:22%;bottom:22%;width:2.5px;background:var(--b);border-radius:0 2px 2px 0}
+.ri-sep{width:24px;height:1px;background:rgba(255,255,255,.1);margin:5px 0}
+.ri-bot{margin-top:auto}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+
+/* ── RIBBON ── */
+.ribbon-shell{flex-shrink:0;background:var(--n0);border-bottom:1px solid var(--n40)}
+.ribbon-tabs{display:flex;padding:0 12px;border-bottom:1px solid var(--n40)}
+.rtab{padding:8px 14px;font-size:12px;cursor:pointer;color:var(--n70);border-bottom:2px solid transparent;display:flex;align-items:center;gap:5px;white-space:nowrap;transition:color .14s,background .14s;user-select:none;margin-bottom:-1px}
+.rtab:hover{color:var(--b);background:var(--n20)}
+.rtab.ac{color:var(--b);border-bottom-color:var(--b);font-weight:600}
+.ribbon-bar{display:flex;align-items:stretch;padding:2px 8px;min-height:58px;overflow-x:auto;background:var(--n0);gap:0}
+.rgrp{display:flex;flex-direction:column;padding:0 6px;position:relative;flex-shrink:0}
+.rgrp+.rgrp::before{content:'';position:absolute;left:0;top:6px;bottom:10px;width:1px;background:var(--n40)}
+.rgrp-lbl{font-size:9.5px;color:var(--n60);text-align:center;margin-top:auto;padding-top:2px;white-space:nowrap;letter-spacing:.03em}
+.rcmds{display:flex;align-items:center;gap:1px;flex:1;padding:3px 4px}
+.rc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:4px;cursor:pointer;color:var(--n80);font-size:10px;transition:background .12s;min-width:40px;border:1px solid transparent;user-select:none;flex-shrink:0}
+.rc:hover{background:var(--n30);border-color:var(--n40)}
+.rc.on{background:var(--bll);border-color:var(--bl);color:var(--bd)}
+.rc-sm{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:4px;cursor:pointer;color:var(--n80);font-size:11px;transition:background .12s;border:1px solid transparent;white-space:nowrap;flex-shrink:0}
+.rc-sm:hover{background:var(--n30);border-color:var(--n40)}
+.rc-sm.on{background:var(--bll);color:var(--bd);border-color:var(--bl)}
+.rdiv{width:1px;background:var(--n40);margin:5px 3px;align-self:stretch}
+
+/* ── SCREENS ── */
+.content{flex:1;display:flex;overflow:hidden;background:var(--n20)}
+.screen{flex:1;overflow:hidden}
+
+/* ── STATUS BAR ── */
+.sbar{height:24px;background:var(--b);display:flex;align-items:center;padding:0 12px;gap:14px;flex-shrink:0}
+.sbi{display:flex;align-items:center;gap:4px;font-size:10.5px;color:rgba(255,255,255,.78);cursor:default;transition:color .15s}
+.sbi:hover{color:#fff}
+.sbi-sep{width:1px;height:14px;background:rgba(255,255,255,.22)}
+.sbi a{color:rgba(255,255,255,.78);text-decoration:none}.sbi a:hover{color:#fff}
+
+/* ── DASHBOARD ── */
+.dash{padding:16px;overflow-y:auto;height:100%;display:flex;flex-direction:column;gap:14px}
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpi{background:var(--n0);border:1px solid var(--n40);border-radius:4px;padding:14px 16px;box-shadow:var(--s2);position:relative;overflow:hidden;cursor:pointer;transition:box-shadow .15s}
+.kpi:hover{box-shadow:var(--s4)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kc,var(--b))}
+.kpi-v{font-size:30px;font-weight:700;color:var(--kc,var(--b));line-height:1;margin:6px 0 4px}
+.kpi-l{font-size:11px;color:var(--n70)}
+.kpi-d{font-size:10.5px;display:flex;align-items:center;gap:3px;margin-top:5px}
+
+.pipe-card{background:var(--n0);border:1px solid var(--n40);border-radius:4px;overflow:hidden;box-shadow:var(--s2)}
+.ph{padding:9px 14px;border-bottom:1px solid var(--n40);display:flex;align-items:center;justify-content:space-between;background:var(--n0);flex-shrink:0}
+.ph-t{font-size:12px;font-weight:600;color:var(--n90);display:flex;align-items:center;gap:7px}
+.pipe-hdr{display:grid;grid-template-columns:2.2fr 1fr .8fr .8fr 85px 80px 100px;padding:8px 14px;background:var(--n20);border-bottom:1px solid var(--n40);font-size:10px;font-weight:700;color:var(--n70);text-transform:uppercase;letter-spacing:.05em}
+.pipe-row{display:grid;grid-template-columns:2.2fr 1fr .8fr .8fr 85px 80px 100px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--n30);font-size:12px;cursor:pointer;transition:background .1s}
+.pipe-row:last-child{border-bottom:none}
+.pipe-row:hover{background:var(--bll)}
+.cb{height:4px;background:var(--n40);border-radius:2px;overflow:hidden;margin-top:4px;width:80px}
+.cf{height:100%;border-radius:2px}
+.dash-right{display:flex;gap:14px}
+.dash-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+
+/* WF Pipeline */
+.wf-row{background:var(--n0);border:1px solid var(--n40);border-radius:4px;padding:14px 18px;box-shadow:var(--s2)}
+.wf-steps{display:flex;align-items:center;margin-top:10px}
+.wf-s{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1}
+.wf-c{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:var(--s2)}
+.wf-l{font-size:9px;text-align:center;color:var(--n70);line-height:1.3;font-weight:500;max-width:58px}
+.wf-line{flex:1;height:1.5px;background:var(--n40);margin-bottom:25px}
+
+/* Activity panel */
+.act-panel{width:260px;background:var(--n0);border:1px solid var(--n40);border-radius:4px;box-shadow:var(--s2);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.act-item{display:flex;gap:9px;padding:10px 12px;border-bottom:1px solid var(--n30);cursor:pointer;transition:background .1s;font-size:11.5px}
+.act-item:hover{background:var(--n20)}
+.act-item.unread{background:var(--bll)}
+.act-item.unread:hover{background:var(--bl)}
+.a-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0;margin-top:1px}
+.a-time{font-size:10px;color:var(--n60);margin-top:2px}
+
+/* ── WORKSPACE ── */
+.ws{display:flex;height:100%;overflow:hidden}
+.ws-nav{width:220px;background:var(--n0);border-right:1px solid var(--n40);display:flex;flex-direction:column;flex-shrink:0}
+.ws-nav-title{padding:10px 14px;font-size:11px;font-weight:700;color:var(--n70);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--n40)}
+.ws-nav-body{overflow-y:auto;flex:1;padding:6px}
+.sni{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:4px;font-size:11.5px;cursor:pointer;color:var(--n80);border-left:3px solid transparent;transition:background .1s,color .1s;margin-bottom:1px}
+.sni:hover{background:var(--n20)}
+.sni.ac{background:var(--bll);border-left-color:var(--b);color:var(--b);font-weight:600}
+.sni-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+.ws-doc{flex:1;overflow-y:auto;background:var(--n20);padding:20px;display:flex;flex-direction:column;align-items:center}
+/* A4 page */
+.doc-page{width:100%;max-width:794px;background:var(--n0);box-shadow:var(--s4);border-radius:2px;padding:56px 72px 80px;margin-bottom:24px;position:relative}
+
+/* Cover */
+.doc-cover{border-bottom:3px solid var(--b);margin-bottom:32px;padding-bottom:24px}
+.doc-cov-title{font-size:22px;font-weight:700;color:var(--n100);line-height:1.2;margin-bottom:10px}
+.doc-cov-by{font-size:12px;color:var(--n70);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.doc-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dmi{font-size:11.5px}
+.dm-l{font-size:9.5px;color:var(--n60);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.dm-v{color:var(--n90);font-weight:600}
+
+/* Sections */
+.doc-sec{margin-bottom:28px;position:relative;padding-left:20px}
+.doc-sec::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:2px;background:var(--sc,var(--n40))}
+.ds-hi{--sc:var(--g)}.ds-med{--sc:var(--y)}.ds-lo{--sc:var(--o)}.ds-flag{--sc:var(--r);background:#FFF5F5;border-radius:0 4px 4px 0;padding:16px 16px 16px 20px}
+.ds-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;gap:10px}
+.ds-title{font-size:14px;font-weight:700;color:var(--n100)}
+.ds-badges{display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap}
+.cpill{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:2px}
+.cp-hi{background:var(--gl);color:var(--g)}.cp-med{background:var(--yl);color:#7A4A00}.cp-lo{background:var(--ol);color:var(--o)}.cp-flag{background:var(--rl);color:var(--r)}
+.ds-src{display:flex;align-items:center;gap:5px;margin-bottom:8px;flex-wrap:wrap}
+.sch{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:2px 7px;border-radius:2px;font-weight:600}
+.sch-spec{background:var(--gl);color:var(--g)}.sch-hist{background:var(--pul);color:var(--pu)}.sch-flag{background:var(--rl);color:var(--r)}
+.doc-content{font-size:12.5px;line-height:1.8;color:var(--n90)}
+.doc-content p{margin-bottom:10px}
+.ai-unc{background:#FFF3B0;border-bottom:1.5px solid var(--y);cursor:pointer;transition:background .15s}.ai-unc:hover{background:#FFE97A}
+.ai-ph{background:var(--ol);border:1.5px dashed var(--o);border-radius:4px;padding:10px 14px;font-size:12px;color:var(--o);font-style:italic;display:flex;align-items:center;gap:8px;margin:4px 0}
+.tr-add{color:var(--b);text-decoration:underline;background:rgba(0,120,212,.06)}
+.tr-del{color:var(--r);text-decoration:line-through;opacity:.7}
+.comment-dot{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--y);color:#fff;font-size:9px;font-weight:700;cursor:pointer;margin-left:3px;vertical-align:top;position:relative;top:-2px}
+.lock-bar{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--o);background:var(--ol);padding:3px 8px;border-radius:2px;margin-bottom:6px;width:fit-content}
+.sec-sep{height:1px;background:var(--n40);margin:24px 0}
+
+/* Right panel */
+.ws-panel{width:288px;background:var(--n0);border-left:1px solid var(--n40);display:flex;flex-direction:column;flex-shrink:0}
+.ptabs{display:flex;border-bottom:1px solid var(--n40);background:var(--n10)}
+.ptab{padding:8px 12px;font-size:11.5px;cursor:pointer;color:var(--n70);border-bottom:2px solid transparent;transition:color .14s;user-select:none;white-space:nowrap}
+.ptab:hover{color:var(--b)}.ptab.ac{color:var(--b);border-bottom-color:var(--b);font-weight:600}
+.panel-body{flex:1;overflow-y:auto;padding:10px}
+
+/* Copilot suggestions */
+.cop-sug{border:1px solid var(--n40);border-radius:4px;padding:12px;margin-bottom:10px;background:var(--n0);box-shadow:var(--s2)}
+.cop-hdr{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.cop-chip{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#6B50D7,#0078D4);color:#fff;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:2px}
+.cop-text{font-size:11.5px;color:var(--n80);line-height:1.6;margin-bottom:8px}
+.src-ref{border:1px solid var(--n40);border-radius:4px;padding:8px 10px;margin-bottom:6px;background:var(--n0);cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.src-ref:hover{border-color:var(--b);box-shadow:var(--s2)}
+.src-ref-title{font-size:11px;font-weight:600;color:var(--n90)}
+.src-ref-meta{font-size:10px;color:var(--n60);margin-top:2px}
+.src-ref-score{display:flex;align-items:center;gap:5px;margin-top:5px}
+
+/* Comments */
+.cmt-thread{margin-bottom:10px;border:1px solid var(--n40);border-radius:4px;overflow:hidden}
+.cmt-section{padding:6px 10px;background:var(--bll);font-size:10px;font-weight:600;color:var(--bd);border-bottom:1px solid var(--bl)}
+.cmt-item{padding:9px 10px;border-bottom:1px solid var(--n30)}
+.cmt-item:last-child{border-bottom:none}
+.cmt-auth{font-size:11px;font-weight:700;color:var(--n90);margin-bottom:3px;display:flex;align-items:center;gap:5px}
+.cmt-text{font-size:11.5px;color:var(--n80);line-height:1.55}
+.cmt-time{font-size:10px;color:var(--n60);margin-top:3px}
+
+/* ── REVIEW ── */
+.rev-wrap{height:100%;display:grid;grid-template-columns:1fr 250px;overflow:hidden}
+.rev-main{display:flex;flex-direction:column;overflow:hidden}
+.rev-list{overflow-y:auto;flex:1;padding:12px}
+.rev-card{background:var(--n0);border:1px solid var(--n40);border-radius:4px;margin-bottom:10px;box-shadow:var(--s2);overflow:hidden}
+.rev-hdr{padding:9px 14px;border-bottom:1px solid var(--n40);display:flex;align-items:center;justify-content:space-between;background:var(--n10)}
+.rev-2col{display:grid;grid-template-columns:1fr 1fr}
+.rev-req{padding:12px 14px;background:var(--n10);border-right:1px solid var(--n40)}
+.rev-ai{padding:12px 14px;background:var(--n0)}
+.rev-col-l{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--n60);margin-bottom:8px;display:flex;align-items:center;gap:5px;padding-bottom:6px;border-bottom:1px solid var(--n40)}
+.rev-actions{display:flex;gap:5px;padding:8px 14px;border-top:1px solid var(--n40);background:var(--n10);flex-wrap:wrap;align-items:center}
+.rev-sidebar{border-left:1px solid var(--n40);display:flex;flex-direction:column;background:var(--n0)}
+
+/* ── FLAGS ── */
+.flag-wrap{padding:14px;overflow-y:auto;height:100%}
+.flag-card{background:var(--n0);border:1px solid var(--n40);border-radius:4px;margin-bottom:8px;box-shadow:var(--s2);display:flex;gap:0;overflow:hidden}
+.flag-accent{width:4px;background:var(--r);flex-shrink:0}
+.flag-body{flex:1;padding:12px 14px;display:flex;gap:11px}
+.flag-priority{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;padding-top:2px}
+.flag-p-badge{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
+
+/* ── MODAL ── */
+.mover{position:fixed;inset:0;background:rgba(0,0,0,.52);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:1000}
+.mover.open{display:flex}
+.modal{background:var(--n0);border-radius:4px;width:660px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);display:flex;flex-direction:column;box-shadow:var(--s64);overflow:hidden;animation:mup .2s ease}
+@keyframes mup{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.m-hdr{padding:16px 20px;border-bottom:1px solid var(--n40);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.m-title{font-size:15px;font-weight:700;color:var(--n100);display:flex;align-items:center;gap:9px}
+.m-close{cursor:pointer;color:var(--n60);padding:5px;border-radius:4px;border:none;background:none;display:flex;align-items:center;transition:background .12s,color .12s}
+.m-close:hover{background:var(--n30);color:var(--n90)}
+.m-body{flex:1;overflow-y:auto;padding:20px}
+.m-ftr{padding:12px 20px;border-top:1px solid var(--n40);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:var(--n10)}
+.sbar-m{display:flex;align-items:center;padding:14px 22px 4px;flex-shrink:0}
+.si{display:flex;align-items:center;flex:1}
+.sc{display:flex;flex-direction:column;align-items:center}
+.scirc{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;border:2px solid var(--n50);color:var(--n60);background:var(--n0);transition:all .2s}
+.scirc.done{background:var(--g);border-color:var(--g);color:#fff}.scirc.active{background:var(--b);border-color:var(--b);color:#fff}
+.slbl{font-size:10px;color:var(--n60);margin-top:4px;white-space:nowrap}.slbl.active{color:var(--b);font-weight:600}.slbl.done{color:var(--g)}
+.sline{flex:1;height:2px;background:var(--n40);margin:0 5px 16px;transition:background .2s}.sline.done{background:var(--g)}
+
+/* FORM */
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.fr.s1{grid-template-columns:1fr}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:12px;font-weight:600;color:var(--n90)}.fl small{font-weight:400;color:var(--n60)}
+.fi{border:1px solid var(--n50);border-radius:2px;padding:6px 10px;font-size:12px;font-family:var(--f);color:var(--n100);background:var(--n0);outline:none;width:100%;transition:border-color .15s,box-shadow .15s}
+.fi:focus{border-color:var(--b);box-shadow:0 0 0 2px rgba(0,120,212,.18)}
+
+/* Upload zone */
+.uz{border:2px dashed var(--n50);border-radius:4px;padding:28px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:var(--n10)}
+.uz:hover,.uz.drag{border-color:var(--b);background:var(--bll)}
+.uz.has-file{border-style:solid;border-color:var(--g);background:var(--gl)}
+
+/* Gen steps */
+.gs{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-bottom:1px solid var(--n30)}
+.gs:last-child{border-bottom:none}
+.gd{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.gd.done{background:var(--g)}.gd.run{background:var(--b);animation:pulse 1.1s infinite}.gd.wait{background:var(--n50)}.gd.flag{background:var(--r)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.gl2{font-size:12px;font-weight:600}.gl2.done{color:var(--g)}.gl2.run{color:var(--b)}.gl2.wait{color:var(--n60)}.gl2.flag{color:var(--r)}
+.gsub{font-size:10.5px;color:var(--n60);margin-top:2px;line-height:1.45}
+
+/* Match cards */
+.mc{border:1px solid var(--n40);border-radius:4px;padding:11px 13px;margin-bottom:8px;background:var(--n0);display:flex;gap:12px;align-items:flex-start;box-shadow:var(--s2)}
+.mi{width:44px;height:44px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* Callout */
+.callout{display:flex;gap:10px;border-radius:4px;padding:10px 14px;font-size:12px;margin-bottom:14px;line-height:1.55;border:1px solid var(--bl);background:var(--bll);color:var(--bd)}
+.callout.warn{background:var(--yl);border-color:#F0D050;color:#5A3800}
+.callout.success{background:var(--gl);border-color:#9AD488;color:var(--g)}
+.callout.danger{background:var(--rl);border-color:#EDAAAC;color:var(--r)}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:2px;font-size:10px;font-weight:700;flex-shrink:0}
+.b-gen{background:var(--bll);color:var(--bd)}.b-rev{background:var(--yl);color:#7A4A00}
+.b-fin{background:var(--gl);color:var(--g)}.b-flag{background:var(--rl);color:var(--r)}
+.b-draft{background:var(--n30);color:var(--n80)}.b-lock{background:var(--ol);color:var(--o)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:4px;font-size:12px;font-family:var(--f);cursor:pointer;border:1px solid var(--n50);background:var(--n0);color:var(--n90);line-height:1.4;transition:background .1s,border-color .1s;white-space:nowrap;user-select:none}
+.btn:hover{background:var(--n20);border-color:var(--n60)}
+.btn-primary{background:var(--b);color:#fff;border-color:var(--b)}.btn-primary:hover{background:var(--bd);border-color:var(--bd)}
+.btn-success{background:var(--g);color:#fff;border-color:var(--g)}.btn-success:hover{background:#0C5E0C}
+.btn-danger{background:var(--r);color:#fff;border-color:var(--r)}.btn-danger:hover{background:#A4262C}
+.btn-warn{background:var(--o);color:#fff;border-color:var(--o)}.btn-warn:hover{background:#A84008}
+.btn-subtle{background:transparent;border-color:transparent}.btn-subtle:hover{background:var(--n30);border-color:var(--n40)}
+.btn-cop{background:linear-gradient(135deg,#6B50D7,#0078D4);color:#fff;border-color:transparent}.btn-cop:hover{opacity:.9}
+.btn-sm{padding:4px 10px;font-size:11px}.btn-xs{padding:2px 8px;font-size:10.5px}
+
+/* Pill */
+.pill{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+
+/* Progress bar */
+.ptrack{background:var(--n40);border-radius:2px;height:6px;overflow:hidden}
+.pfill{height:100%;background:linear-gradient(90deg,var(--b),#50B0FF);border-radius:2px;transition:width .6s}
+
+/* Notification panel */
+.notif-panel{position:absolute;top:48px;right:0;width:360px;background:var(--n0);border:1px solid var(--n40);box-shadow:var(--s16);border-radius:0 0 4px 4px;z-index:500;max-height:460px;display:none;flex-direction:column;overflow:hidden}
+.notif-panel.open{display:flex}
+.ni2{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--n30);cursor:pointer;transition:background .1s}
+.ni2:hover{background:var(--n20)}.ni2.unread{background:var(--bll)}.ni2.unread:hover{background:var(--bl)}
+.nav{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
+
+/* version badge */
+.ver-pill{display:inline-flex;align-items:center;gap:4px;background:var(--n20);color:var(--n70);font-size:10px;padding:2px 8px;border-radius:2px;border:1px solid var(--n40)}
+.flag-item-body{flex:1}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--n50);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--n60)}
+
+/* Toast */
+.toast{position:fixed;bottom:32px;right:20px;background:var(--n90);color:#fff;padding:12px 18px;border-radius:4px;font-size:12.5px;display:flex;align-items:center;gap:9px;box-shadow:var(--s16);z-index:2000;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;transform:translateY(8px)}
+.toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+
+/* Animations */
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadein .25s ease forwards}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toast-msg"></span></div>
+
+<!-- NOTIFICATIONS PANEL -->
+<div class="notif-panel" id="notif-panel">
+  <div class="ph" style="background:var(--n10)">
+    <span class="ph-t">Notifications</span>
+    <button class="btn btn-subtle btn-xs" onclick="markAllRead()">Mark all read</button>
+  </div>
+  <div style="overflow-y:auto;flex:1" id="notif-list"></div>
+</div>
+
+<!-- UPLOAD RFP MODAL -->
+<div class="mover" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+<div class="modal">
+  <div class="m-hdr">
+    <div class="m-title"><i data-lucide="upload" style="width:18px;height:18px;color:var(--b)"></i>Upload RFP &amp; Generate Proposal</div>
+    <button class="m-close" onclick="closeModal()"><i data-lucide="x" style="width:18px;height:18px"></i></button>
+  </div>
+  <div class="sbar-m" id="step-bar"></div>
+  <div class="m-body" id="modal-body"></div>
+  <div class="m-ftr">
+    <span style="font-size:10.5px;color:var(--n60)" id="m-info"></span>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-subtle btn-sm" id="btn-back" onclick="modalBack()" style="display:none"><i data-lucide="arrow-left" style="width:12px;height:12px"></i>Back</button>
+      <button class="btn btn-primary btn-sm" id="btn-next" onclick="modalNext()">Next <i data-lucide="arrow-right" style="width:12px;height:12px"></i></button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- SHELL -->
+<div class="shell">
+
+<!-- APP HEADER -->
+<div class="app-hdr">
+  <div class="hdr-menu" onclick="showToast('Navigation menu')"><i data-lucide="menu" style="width:18px;height:18px"></i></div>
+  <div class="hdr-brand">
+    <div style="display:flex;align-items:center;gap:8px">
+      <i data-lucide="brain" style="width:20px;height:20px;color:#5DB9FF"></i>
+      <span class="hdr-title">Proposal Automation</span>
+      <span class="copilot-badge"><i data-lucide="sparkles" style="width:10px;height:10px"></i>Copilot</span>
+    </div>
+  </div>
+  <div class="hdr-search" onclick="showToast('Search coming soon')">
+    <i data-lucide="search" style="width:14px;height:14px;color:rgba(255,255,255,.4)"></i>
+    <span>Search proposals, sections, clients…</span>
+  </div>
+  <div class="hdr-r">
+    <div class="hbtn" onclick="showToast('Settings')"><i data-lucide="settings" style="width:15px;height:15px"></i></div>
+    <div class="hbtn" onclick="showToast('Help &amp; Documentation')"><i data-lucide="circle-help" style="width:15px;height:15px"></i></div>
+    <div class="hbtn" id="notif-btn" onclick="toggleNotifPanel()" style="position:relative">
+      <i data-lucide="bell" style="width:15px;height:15px"></i>
+      <span class="nbadge" id="notif-badge"></span>
+    </div>
+    <div class="hdr-sep"></div>
+    <div class="pres-grp">
+      <div class="pav" style="background:#0078D4" title="Saee H. — Online"><span>SH</span><span class="pdot pd-g"></span></div>
+      <div class="pav" style="background:#8764B8" title="Rohan M. — Away"><span>RM</span><span class="pdot pd-y"></span></div>
+      <div class="pav" style="background:#038387" title="Amey P. — Online"><span>AP</span><span class="pdot pd-g"></span></div>
+    </div>
+    <div class="hdr-sep"></div>
+    <div class="autosave" id="autosave-indicator">
+      <i data-lucide="cloud" style="width:12px;height:12px"></i>
+      <span id="autosave-txt">Saved to SharePoint</span>
+    </div>
+  </div>
+</div>
+
+<div class="app-body">
+
+<!-- LEFT RAIL -->
+<div class="rail">
+  <div class="ri ac" id="r0" onclick="setScreen(0)" title="Dashboard"><i data-lucide="layout-dashboard" style="width:18px;height:18px"></i></div>
+  <div class="ri" id="r1" onclick="setScreen(1)" title="Proposal Workspace"><i data-lucide="file-text" style="width:18px;height:18px"></i></div>
+  <div class="ri" id="r2" onclick="setScreen(2)" title="Section Review"><i data-lucide="eye" style="width:18px;height:18px"></i></div>
+  <div class="ri" id="r3" onclick="setScreen(3)" title="Flag Queue"><i data-lucide="flag" style="width:18px;height:18px"></i></div>
+  <div class="ri-sep"></div>
+  <div class="ri" onclick="showToast('Activity feed')" title="Activity"><i data-lucide="activity" style="width:18px;height:18px"></i></div>
+  <div class="ri" onclick="showToast('Approvals')" title="Approvals"><i data-lucide="check-square" style="width:18px;height:18px"></i></div>
+  <div class="ri-bot">
+    <div class="ri" onclick="showToast('Analytics')" title="Analytics"><i data-lucide="bar-chart-2" style="width:18px;height:18px"></i></div>
+    <div class="ri" onclick="showToast('Settings')" title="Settings"><i data-lucide="settings" style="width:18px;height:18px"></i></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- RIBBON -->
+<div class="ribbon-shell">
+  <div class="ribbon-tabs">
+    <div class="rtab ac" id="rt0" onclick="setRibbon(0)">Home</div>
+    <div class="rtab" id="rt1" onclick="setRibbon(1)">Review</div>
+    <div class="rtab" id="rt2" onclick="setRibbon(2)"><i data-lucide="sparkles" style="width:11px;height:11px;color:var(--pu)"></i>AI Copilot</div>
+    <div class="rtab" id="rt3" onclick="setRibbon(3)">Export</div>
+    <div class="rtab" id="rt4" onclick="setRibbon(4)">View</div>
+  </div>
+  <div id="ribbon-bar" class="ribbon-bar"></div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+<div class="screen" id="screens">
+
+<!-- ══ SCREEN 0: DASHBOARD ══ -->
+<div id="s0" class="dash">
+  <div class="kpi-row" id="kpi-row"></div>
+  <!-- Workflow visual -->
+  <div class="wf-row">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div style="font-size:10px;font-weight:700;color:var(--n70);text-transform:uppercase;letter-spacing:.07em">AI Pipeline Flow</div>
+      <span class="ver-pill"><i data-lucide="git-branch" style="width:10px;height:10px"></i>v2.4.1 · Live</span>
+    </div>
+    <div class="wf-steps" id="wf-steps"></div>
+  </div>
+  <!-- Main content row -->
+  <div class="dash-right">
+    <div class="dash-main">
+      <!-- Zero hallucination callout -->
+      <div class="callout warn" style="margin-bottom:0">
+        <i data-lucide="shield" style="width:16px;height:16px;flex-shrink:0;margin-top:1px"></i>
+        <div><strong>Zero Hallucination Policy Active:</strong> The system only generates content supported by Sectona Specs or verified historical proposals. Unmatched requirements are flagged — never fabricated. Every sentence is traceable to its source.</div>
+      </div>
+      <!-- Pipeline table -->
+      <div class="pipe-card">
+        <div class="ph">
+          <span class="ph-t"><i data-lucide="layers" style="width:14px;height:14px;color:var(--n60)"></i>Proposal Pipeline</span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input id="search-inp" oninput="filterPipe()" placeholder="Search proposals…" style="border:1px solid var(--n50);border-radius:2px;padding:4px 9px;font-size:11px;font-family:var(--f);outline:none;width:165px;transition:border-color .15s" onfocus="this.style.borderColor='var(--b)'" onblur="this.style.borderColor=''"/>
+            <button class="btn btn-sm btn-subtle"><i data-lucide="filter" style="width:12px;height:12px"></i>Filter</button>
+            <button class="btn btn-sm btn-primary" onclick="openModal()"><i data-lucide="upload" style="width:12px;height:12px"></i>Upload RFP</button>
+          </div>
+        </div>
+        <div class="pipe-hdr"><span>Proposal / Client</span><span>Progress</span><span>Confidence</span><span>Flagged</span><span>Status</span><span>Deadline</span><span>Action</span></div>
+        <div id="pipe-rows"></div>
+      </div>
+    </div>
+    <!-- Activity panel -->
+    <div class="act-panel">
+      <div class="ph"><span class="ph-t"><i data-lucide="activity" style="width:14px;height:14px;color:var(--n60)"></i>Activity Feed</span><span class="badge b-gen" id="act-count">3 new</span></div>
+      <div style="overflow-y:auto;flex:1" id="act-list"></div>
+    </div>
+  </div>
+</div><!-- /s0 -->
+
+<!-- ══ SCREEN 1: WORKSPACE ══ -->
+<div id="s1" style="display:none;height:100%">
+<div class="ws">
+  <!-- Left: Section Navigator -->
+  <div class="ws-nav">
+    <div class="ws-nav-title" style="display:flex;justify-content:space-between">
+      <span>Document Outline</span>
+      <span style="font-size:9px;color:var(--n60);font-weight:400;align-self:center">12 sections</span>
+    </div>
+    <div style="padding:8px 10px;border-bottom:1px solid var(--n40);background:var(--n10)">
+      <div style="font-size:12px;font-weight:700;color:var(--n90);margin-bottom:2px" id="ws-title">PAM Solution — HDFC Bank</div>
+      <div style="font-size:10px;color:var(--n60);margin-bottom:6px" id="ws-client">HDFC Bank Limited · RFP-2026-0312</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <span class="badge b-rev">In Review</span>
+        <span style="font-size:10px;background:var(--ol);color:var(--o);padding:2px 7px;border-radius:2px;font-weight:700;display:flex;align-items:center;gap:3px"><i data-lucide="calendar" style="width:10px;height:10px"></i>Jun 15</span>
+      </div>
+    </div>
+    <div style="padding:8px 10px;border-bottom:1px solid var(--n40);display:flex;gap:6px;background:var(--n10)">
+      <div style="flex:1">
+        <div style="font-size:9.5px;color:var(--n60);margin-bottom:3px">Overall Confidence</div>
+        <div style="display:flex;align-items:center;gap:7px"><div class="ptrack" style="flex:1"><div class="pfill" style="width:78%"></div></div><span style="font-size:11px;font-weight:700;color:var(--b)">78%</span></div>
+      </div>
+    </div>
+    <div class="ws-nav-body" id="sec-nav"></div>
+    <div style="padding:8px;border-top:1px solid var(--n40);display:flex;flex-direction:column;gap:5px">
+      <div style="font-size:9.5px;color:var(--n60);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px">Sources Active</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--g);background:var(--gl);padding:5px 8px;border-radius:2px"><i data-lucide="table-2" style="width:12px;height:12px"></i>Sectona Specs v5.4</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--pu);background:var(--pul);padding:5px 8px;border-radius:2px"><i data-lucide="history" style="width:12px;height:12px"></i>9 historical proposals</div>
+    </div>
+  </div>
+
+  <!-- Centre: Document Canvas -->
+  <div class="ws-doc" id="ws-doc">
+    <div class="doc-page" id="doc-page"></div>
+  </div>
+
+  <!-- Right: Inspector/Copilot panel -->
+  <div class="ws-panel">
+    <div class="ptabs">
+      <div class="ptab ac" id="pt0" onclick="setPanelTab(0)">Sources</div>
+      <div class="ptab" id="pt1" onclick="setPanelTab(1)">Copilot</div>
+      <div class="ptab" id="pt2" onclick="setPanelTab(2)">Comments</div>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+  </div>
+</div>
+</div><!-- /s1 -->
+
+<!-- ══ SCREEN 2: SECTION REVIEW ══ -->
+<div id="s2" style="display:none;height:100%">
+<div class="rev-wrap">
+  <div class="rev-main">
+    <div class="ph">
+      <span class="ph-t"><i data-lucide="eye" style="width:14px;height:14px;color:var(--n60)"></i>Section Review — Track Changes</span>
+      <div style="display:flex;gap:5px">
+        <span class="badge b-rev">5 pending</span>
+        <button class="btn btn-success btn-sm" onclick="showToast('Accepted all high-confidence sections')"><i data-lucide="circle-check" style="width:12px;height:12px"></i>Accept all ≥85%</button>
+        <button class="btn btn-sm btn-subtle"><i data-lucide="filter" style="width:12px;height:12px"></i>Filter</button>
+      </div>
+    </div>
+    <div class="rev-list" id="rev-list"></div>
+  </div>
+  <div class="rev-sidebar">
+    <div class="ph"><span class="ph-t"><i data-lucide="pie-chart" style="width:14px;height:14px;color:var(--n60)"></i>Review Progress</span></div>
+    <div style="padding:13px;overflow-y:auto;flex:1">
+      <div style="text-align:center;padding:14px 0 16px">
+        <div style="font-size:34px;font-weight:700;color:var(--n100)">7<span style="font-size:17px;color:var(--n60)">/12</span></div>
+        <div style="font-size:11px;color:var(--n70);margin-top:3px">sections reviewed</div>
+        <div style="margin-top:10px" class="ptrack"><div class="pfill" style="width:58%"></div></div>
+      </div>
+      <div style="border-top:1px solid var(--n40);padding-top:10px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px solid var(--n30)"><span style="color:var(--n70)">Auto-accepted ≥85%</span><span style="color:var(--g);font-weight:700">4</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px solid var(--n30)"><span style="color:var(--n70)">Edited by reviewer</span><span style="color:var(--b);font-weight:700">3</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px solid var(--n30)"><span style="color:var(--n70)">Pending review</span><span style="color:var(--y);font-weight:700">3</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px solid var(--n30)"><span style="color:var(--n70)">Flagged / manual</span><span style="color:var(--r);font-weight:700">2</span></div>
+      </div>
+      <div style="margin-top:14px">
+        <div style="font-size:11px;font-weight:600;color:var(--n70);margin-bottom:7px">Confidence Distribution</div>
+        <div style="display:flex;height:8px;border-radius:2px;overflow:hidden;gap:2px">
+          <div style="flex:4;background:var(--g);border-radius:1px"></div>
+          <div style="flex:5;background:var(--y);border-radius:1px"></div>
+          <div style="flex:3;background:var(--r);border-radius:1px"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--n60);margin-top:4px"><span>≥85% (4)</span><span>60-84% (5)</span><span>&lt;60% (3)</span></div>
+      </div>
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px">
+        <button class="btn btn-sm btn-cop" style="justify-content:center;width:100%" onclick="showToast('Exporting proposal as .docx…')"><i data-lucide="file-text" style="width:12px;height:12px"></i>Export Word Document</button>
+        <button class="btn btn-sm btn-success" style="justify-content:center;width:100%" onclick="showToast('Submitted for final approval via Teams')"><i data-lucide="send" style="width:12px;height:12px"></i>Finalise &amp; Submit</button>
+      </div>
+      <div style="margin-top:12px;padding:10px;background:var(--gl);border-radius:4px;border:1px solid #9AD488">
+        <div style="font-size:10px;font-weight:700;color:var(--g);margin-bottom:5px;display:flex;align-items:center;gap:4px"><i data-lucide="shield" style="width:11px;height:11px"></i>Review Assurance</div>
+        <div style="font-size:10.5px;color:var(--g);line-height:1.5">All accepted sections traced to Sectona Specs. 2 flagged items escalated to product team via Teams.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- /s2 -->
+
+<!-- ══ SCREEN 3: FLAG QUEUE ══ -->
+<div id="s3" style="display:none;height:100%;background:var(--n20)">
+<div class="flag-wrap">
+  <div class="ph" style="border-radius:4px 4px 0 0;border:1px solid var(--n40);margin-bottom:12px">
+    <span class="ph-t"><i data-lucide="flag" style="width:14px;height:14px;color:var(--r)"></i>Missing Capability Flag Queue</span>
+    <div style="display:flex;gap:6px;align-items:center">
+      <span class="badge b-flag">7 flagged</span>
+      <button class="btn btn-sm btn-subtle"><i data-lucide="filter" style="width:12px;height:12px"></i>Filter by RFP</button>
+      <button class="btn btn-sm btn-subtle"><i data-lucide="arrow-up-down" style="width:12px;height:12px"></i>Sort by Priority</button>
+    </div>
+  </div>
+  <div class="callout warn" style="margin-bottom:13px">
+    <i data-lucide="triangle-alert" style="width:16px;height:16px;flex-shrink:0;margin-top:1px"></i>
+    <div><strong>Action Required:</strong> These requirements could not be matched to Sectona Specs or verified proposals. They are left blank in the draft. Do not guess — leave blank, add manual input, or escalate to the product team.</div>
+  </div>
+  <div id="flag-list"></div>
+</div>
+</div><!-- /s3 -->
+
+</div><!-- /#screens -->
+</div><!-- /.content -->
+</div><!-- /.main -->
+</div><!-- /.app-body -->
+
+<!-- STATUS BAR -->
+<div class="sbar">
+  <div class="sbi"><i data-lucide="file-text" style="width:11px;height:11px"></i>PAM Solution — HDFC Bank</div>
+  <div class="sbi-sep"></div>
+  <div class="sbi"><i data-lucide="git-commit" style="width:11px;height:11px"></i>Draft v3 · 23 May 2026</div>
+  <div class="sbi-sep"></div>
+  <div class="sbi" onclick="showToast('Word count: 4,287')"><i data-lucide="align-left" style="width:11px;height:11px"></i>4,287 words</div>
+  <div class="sbi-sep"></div>
+  <div class="sbi"><i data-lucide="target" style="width:11px;height:11px"></i>Overall: 78% confidence</div>
+  <div class="sbi-sep"></div>
+  <div class="sbi" style="color:rgba(255,255,255,.55)"><i data-lucide="flag" style="width:11px;height:11px;color:#FFB900"></i>2 flagged sections</div>
+  <div style="margin-left:auto;display:flex;gap:14px">
+    <div class="sbi" onclick="showToast('Viewing SharePoint document library')"><i data-lucide="external-link" style="width:11px;height:11px"></i><a href="#">SharePoint</a></div>
+    <div class="sbi" onclick="showToast('Version history')"><i data-lucide="history" style="width:11px;height:11px"></i>Version 3 of 7</div>
+    <div class="sbi"><i data-lucide="users" style="width:11px;height:11px"></i>3 co-authors</div>
+  </div>
+</div>
+
+</div><!-- /.shell -->
+
+<script>
+var IC=window.lucide;
+function ic(){if(IC)IC.createIcons();}
+
+/* ── DATA ── */
+var proposals=[
+  {id:1,title:'Privileged Access Management Suite',client:'HDFC Bank Limited',ref:'HDFC/IT/PAM/2026/0312',conf:87,prog:73,flagged:2,sections:12,status:'In Review',deadline:'15 Jun 2026',value:'₹2.4 Cr',rev:{n:'Saee H.',i:'SH',c:'#0078D4'},stage:'review'},
+  {id:2,title:'Zero Trust Security Platform',client:'State Bank of India',ref:'SBI/CISO/2026/0089',conf:54,prog:100,flagged:4,sections:14,status:'Needs Review',deadline:'5 Jun 2026',value:'₹5.1 Cr',rev:{n:'Amey P.',i:'AP',c:'#038387'},stage:'flagged'},
+  {id:3,title:'Cyber Security Compliance Audit',client:'Securities Exchange Board',ref:'SEBI/IT/2026/0045',conf:92,prog:100,flagged:0,sections:10,status:'Finalised',deadline:'Submitted',value:'₹1.8 Cr',rev:{n:'Rohan M.',i:'RM',c:'#8764B8'},stage:'done'},
+  {id:4,title:'Cloud PAM Infrastructure',client:'Infosys Limited',ref:'INFY/SEC/2026/0167',conf:0,prog:28,flagged:0,sections:11,status:'Generating…',deadline:'20 Jun 2026',value:'₹3.2 Cr',rev:{n:'Pending',i:'—',c:'#A19F9D'},stage:'generating'},
+  {id:5,title:'Identity Governance Framework',client:'Reserve Bank of India',ref:'RBI/IT/2026/0033',conf:79,prog:100,flagged:1,sections:13,status:'In Review',deadline:'8 Jun 2026',value:'₹4.7 Cr',rev:{n:'Saee H.',i:'SH',c:'#0078D4'},stage:'review'},
+  {id:6,title:'Endpoint Privilege Management',client:'Tata Consultancy Services',ref:'TCS/CISO/2026/0201',conf:88,prog:100,flagged:0,sections:9,status:'Finalised',deadline:'Submitted',value:'₹2.1 Cr',rev:{n:'Rohan M.',i:'RM',c:'#8764B8'},stage:'done'},
+  {id:7,title:'Privileged Remote Access Suite',client:'NTPC Limited',ref:'NTPC/IT/2026/0056',conf:0,prog:0,flagged:0,sections:10,status:'Queued',deadline:'25 Jun 2026',value:'₹1.5 Cr',rev:{n:'Pending',i:'—',c:'#A19F9D'},stage:'queued'},
+];
+
+var sections=[
+  {id:'p1',ord:1,title:'Executive Summary',conf:91,status:'auto',src:['spec','hist'],clause:'—',rfpReq:'Provide a concise executive overview of your company, PAM product portfolio, and articulate why your solution best fits our enterprise security and compliance requirements.',content:'Sectona\'s Privileged Access Management (PAM) platform delivers comprehensive governance across all privileged access vectors — sessions, passwords, keys, and identities. Engineered for enterprise environments at scale, Sectona supports 150+ integrations, agentless architecture, and browser-based secure access from any OS or location, eliminating agent sprawl and reducing deployment complexity significantly.',locked:false,comments:2},
+  {id:'p2',ord:2,title:'Asset & Account Discovery',conf:88,status:'auto',src:['spec'],clause:'3.1',rfpReq:'Automated, continuous discovery of privileged accounts across on-premises Windows, Unix, Linux, cloud (AWS, Azure, GCP), and hybrid environments. Discovery must be agentless and schedule-configurable.',content:'Sectona PAM provides automated continuous discovery across Windows, Unix/Linux, AWS, Azure, GCP, and VMware environments. Assets are auto-onboarded with intelligent policy assignment based on asset classification. Discovery schedules are configurable via policy — reducing IT operations overhead significantly.',locked:false,comments:0},
+  {id:'p3',ord:3,title:'Privileged Session Management',conf:79,status:'review',src:['spec','hist'],clause:'3.2',rfpReq:'Browser-based RDP, SSH, and database session access without any client-side agent installation. All sessions must be video-recorded, tamper-proof, and support real-time monitoring with administrator termination capability.',content:'Sectona provides browser-based RDP/SSH/database sessions via HTML5 — no plugins or client agents required. Sessions are <span class="ai-unc" title="Verify recording retention policy">video-recorded with configurable retention</span>, AES-256 encrypted at rest, and tamper-proof with cryptographic integrity verification. Real-time session monitoring with live admin termination is fully supported.',locked:false,comments:3},
+  {id:'p4',ord:4,title:'Password Vault & Rotation',conf:85,status:'auto',src:['spec'],clause:'3.3',rfpReq:'Enterprise password vault supporting AES-256 encryption, automated rotation, SSH key management, and cloud access key vaulting (AWS, Azure). Multi-level approval workflow required.',content:'Sectona\'s vault supports AES-256-GCM encryption, multi-threaded automated rotation for passwords and SSH keys, plus AWS IAM and Azure service principal vaulting. Checkout workflows support up to 15 approval levels with delegated authority. <span class="tr-add">Break-glass emergency access with dual-control authorization is now available.</span>',locked:false,comments:1},
+  {id:'p5',ord:5,title:'Multi-Factor Authentication',conf:72,status:'review',src:['spec'],clause:'3.4',rfpReq:'MFA enforced for all privileged access. Support required for hardware tokens (RSA SecureID), mobile push (Google/Microsoft Authenticator), RADIUS, and major Identity Providers (Okta, Azure AD, Duo, PingFederate).',content:'Sectona supports adaptive MFA with SMS OTP, email, mobile push via Google and Microsoft Authenticator, hardware tokens (RSA SecureID, SafeNet), RADIUS proxy, and direct federation with Okta, OneLogin, Duo, Azure AD, and PingFederate. <span class="ai-unc" title="Confirm PingFederate version support">PingFederate integration requires v9.2+.</span>',locked:false,comments:1},
+  {id:'p6',ord:6,title:'SIEM & Ticketing Integration',conf:83,status:'review',src:['hist'],clause:'3.5',rfpReq:'Native SIEM integration (Splunk, QRadar, ArcSight) via syslog and ITSM integration (ServiceNow, Jira, BMC Remedy) for ticket-based access validation before session initiation.',content:'Sectona integrates with ArcSight, QRadar, Splunk, and IBM AlienVault via CEF syslog and REST APIs. ITSM connectors include ServiceNow (certified), Jira, ManageEngine ServiceDesk, and BMC Remedy via webhook. <span class="tr-del">Ticket validation is optional per policy.</span> <span class="tr-add">Mandatory ticket validation is configurable at the session policy level.</span>',locked:false,comments:0},
+  {id:'p7',ord:7,title:'Privileged Access Governance',conf:88,status:'auto',src:['spec'],clause:'3.6',rfpReq:'Access certification campaigns, periodic entitlement reviews, delegated reviewer management, and automated escalations.',content:'Sectona PAG provides access certification campaigns, periodic entitlement reviews, and centralized delegated reviewer management. Automated reminder emails and escalation workflows ensure review SLA compliance. Entitlement analytics with peer-group comparison support least-privilege enforcement.',locked:false,comments:0},
+  {id:'p8',ord:8,title:'Deception Technology Integration',conf:0,status:'flagged',src:[],clause:'3.7',rfpReq:'Integrated deception technology with honeypot account management, attacker engagement logging, and automated alert generation when honeypot credentials are accessed.',content:'',locked:false,comments:0},
+  {id:'p9',ord:9,title:'UEBA & Behavioural Analytics',conf:61,status:'review',src:['spec'],clause:'3.8',rfpReq:'User and entity behaviour analytics (UEBA) with risk scoring, anomaly detection for after-hours access, long sessions, unusual geolocation, and SOC alerting.',content:'Sectona\'s Privileged Threat Analytics (PTA) engine provides behaviour-based risk scoring with 40+ pre-built risk indicators. Anomaly detection covers after-hours access, abnormal session duration, unusual geographic origin, and command pattern deviations. <span class="ai-unc" title="Verify SOC integration SLA">SOC alert SLA depends on SIEM configuration.</span>',locked:false,comments:2},
+  {id:'p10',ord:10,title:'Quantum-Safe Encryption',conf:0,status:'flagged',src:[],clause:'3.9',rfpReq:'All vault encryption must support post-quantum cryptographic algorithms (CRYSTALS-Kyber or NTRU) to future-proof sensitive credential storage.',content:'',locked:false,comments:0},
+  {id:'p11',ord:11,title:'Implementation Plan',conf:76,status:'review',src:['hist'],clause:'4.1',rfpReq:'Phased implementation plan with timelines, milestones, resource allocation, training schedule, and go-live acceptance criteria.',content:'Sectona follows a structured 3-phase implementation: Phase 1 (Weeks 1–4) covers infrastructure setup, network connectivity, and initial account discovery. Phase 2 (Weeks 5–8) covers PAM policy configuration, integrations, and pilot go-live with a defined user cohort. Phase 3 (Weeks 9–12) covers full deployment, SIEM/ITSM integration, and formal handover with KT documentation.',locked:false,comments:0},
+  {id:'p12',ord:12,title:'SLA & Support Details',conf:82,status:'review',src:['hist'],clause:'5.1',rfpReq:'Platform uptime SLA ≥99.9%, P1 response ≤1 hour, 24×7 critical support, escalation matrix, named CSM for enterprise tier.',content:'Sectona guarantees 99.9% platform uptime via SLA. P1 (Critical) incidents receive a 1-hour acknowledgement and 4-hour resolution commitment. Enterprise customers receive 24×7 support via dedicated toll-free, email, and portal. A named Customer Success Manager and a Technical Account Manager are assigned at no additional cost.',locked:false,comments:1},
+];
+
+var flags=[
+  {title:'Deception Technology / Honeypot Management',rfp:'PAM Solution — HDFC Bank',clause:'3.7',client:'HDFC Bank',desc:'Client requires integrated deception technology with honeypot account creation, attacker engagement workflows, and automated alert generation on credential access.',priority:1,action:'Escalate to Product Team',assigned:'Saee H.'},
+  {title:'Quantum-Safe / Post-Quantum Encryption',rfp:'PAM Solution — HDFC Bank',clause:'3.9',client:'HDFC Bank',desc:'Client requires post-quantum cryptographic algorithms (CRYSTALS-Kyber / NTRU) for vault encryption to future-proof against quantum computing threats.',priority:1,action:'Leave blank — escalate to roadmap',assigned:'Rohan M.'},
+  {title:'AI-Based Autonomous Threat Hunting',rfp:'Zero Trust Security — SBI',clause:'4.2',client:'State Bank of India',desc:'Autonomous AI-based threat hunting with SOAR integration, automated playbook execution, and self-healing response actions.',priority:2,action:'Partial match — manual elaboration needed',assigned:'Amey P.'},
+  {title:'Privileged SaaS Application Access',rfp:'Zero Trust Security — SBI',clause:'4.4',client:'State Bank of India',desc:'Direct PAM integration with Salesforce, ServiceNow, Workday, and SAP S/4HANA privileged accounts without browser extension dependency.',priority:2,action:'Verify with Product Team',assigned:'Amey P.'},
+  {title:'Blockchain-Based Immutable Audit Trail',rfp:'Zero Trust Security — SBI',clause:'4.6',client:'State Bank of India',desc:'Immutable, cryptographically-signed audit log using distributed ledger technology for regulatory compliance and forensic investigation.',priority:3,action:'Not in current roadmap — leave blank',assigned:'Saee H.'},
+  {title:'CASB Native Integration',rfp:'Identity Governance — RBI',clause:'3.3',client:'Reserve Bank of India',desc:'Native integration with Cloud Access Security Broker (CASB) solutions (Microsoft Defender for Cloud Apps, Netskope) for shadow IT detection.',priority:2,action:'Escalate to Pre-Sales',assigned:'Rohan M.'},
+  {title:'PIV / Smart Card Authentication',rfp:'Zero Trust Security — SBI',clause:'4.8',client:'State Bank of India',desc:'Support for PIV/CAC smart card authentication for privileged access in high-security government and defence environments.',priority:3,action:'Partial — verify RADIUS PIV chain',assigned:'Amey P.'},
+];
+
+var activities=[
+  {av:'SH',avc:'#0078D4',msg:'Accepted Section 3 (Privileged Session Management) with edits',time:'2 min ago',unread:true},
+  {av:'AI',avc:'#6B50D7',msg:'AI flagged 2 requirements in HDFC Bank proposal — Deception Technology, Quantum Encryption',time:'8 min ago',unread:true},
+  {av:'RM',avc:'#8764B8',msg:'SBI Zero Trust proposal requires review — 4 sections below 60% confidence',time:'22 min ago',unread:true},
+  {av:'AP',avc:'#038387',msg:'Regenerated Section 9 (UEBA) using updated Sectona Specs v5.4',time:'1 hr ago',unread:false},
+  {av:'AI',avc:'#6B50D7',msg:'Infosys Cloud PAM proposal generation started — 28% complete',time:'1.5 hrs ago',unread:false},
+  {av:'SH',avc:'#0078D4',msg:'Uploaded RFP: NTPC/IT/2026/0056 — Privileged Remote Access Suite',time:'2 hrs ago',unread:false},
+];
+
+var notifs=[
+  {av:'SH',avc:'#0078D4',title:'Review due tomorrow',msg:'HDFC Bank PAM proposal review deadline: 15 Jun 2026. 5 sections still pending.',time:'5 min ago',unread:true},
+  {av:'AI',avc:'#6B50D7',title:'AI generation complete',msg:'Infosys Cloud PAM — 11 of 11 sections generated. 0 flagged. Ready for review.',time:'1 hr ago',unread:true},
+  {av:'RM',avc:'#8764B8',title:'Comment on Section 6',msg:'Rohan M. commented: "Please verify BMC Remedy connector version compatibility"',time:'2 hrs ago',unread:true},
+  {av:'AP',avc:'#038387',title:'Section approved',msg:'Amey P. approved Executive Summary (Section 1) for SBI Zero Trust proposal.',time:'3 hrs ago',unread:false},
+];
+
+/* ── UTILITIES ── */
+function cColor(c){if(!c)return'var(--n60)';if(c>=85)return'var(--g)';if(c>=60)return'var(--y)';if(c>=40)return'var(--o)';return'var(--r)'}
+function cBarColor(c){if(c>=85)return'var(--g)';if(c>=60)return'var(--y)';if(c>=40)return'var(--o)';return'var(--r)'}
+function cPill(c){if(!c)return'<span class="cpill cp-flag">Flagged</span>';if(c>=85)return'<span class="cpill cp-hi">'+c+'%</span>';if(c>=60)return'<span class="cpill cp-med">'+c+'%</span>';if(c>=40)return'<span class="cpill cp-lo">'+c+'%</span>';return'<span class="cpill cp-flag">'+c+'%</span>'}
+function scClass(c){if(!c)return'ds-flag';if(c>=85)return'ds-hi';if(c>=60)return'ds-med';return'ds-lo'}
+
+function showToast(msg,dur){
+  var t=document.getElementById('toast'),m=document.getElementById('toast-msg');
+  m.textContent=msg;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},dur||2800);
+}
+
+/* ── AUTOSAVE SIMULATION ── */
+function simAutosave(){
+  var el=document.getElementById('autosave-txt'),ind=document.getElementById('autosave-indicator');
+  ind.classList.add('saving');el.textContent='Saving…';
+  setTimeout(function(){ind.classList.remove('saving');el.textContent='Saved to SharePoint · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});},1400);
+}
+setInterval(simAutosave,45000);
+
+/* ── SCREEN ROUTER ── */
+var curScreen=0;
+function setScreen(i){
+  ['s0','s1','s2','s3'].forEach(function(s,j){
+    var el=document.getElementById(s);if(!el)return;
+    var dm={s0:'flex',s1:'block',s2:'block',s3:'block'};
+    el.style.display=j===i?dm[s]:'none';
+  });
+  for(var j=0;j<4;j++){
+    var r=document.getElementById('r'+j);
+    if(r)r.classList.toggle('ac',j===i);
+  }
+  curScreen=i;
+  setRibbon(0);
+}
+
+/* ── RIBBON ── */
+var curRibbon=0;
+var ribbons=[
+  // 0: Home
+  '<div class="rgrp"><div class="rcmds"><button class="rc btn-primary" style="border-color:transparent" onclick="openModal()"><i data-lucide="upload" style="width:20px;height:20px"></i><span>Upload RFP</span></button><button class="rc" onclick="showToast(\'New proposal\')"><i data-lucide="file-plus" style="width:20px;height:20px"></i><span>New</span></button><button class="rc" onclick="simAutosave();showToast(\'Saved\')"><i data-lucide="save" style="width:20px;height:20px"></i><span>Save</span></button></div><div class="rgrp-lbl">File</div></div>'
+  +'<div class="rgrp"><div class="rcmds"><button class="rc" onclick="setScreen(1)"><i data-lucide="file-text" style="width:20px;height:20px"></i><span>Open</span></button><button class="rc" onclick="showToast(\'Sharing via Teams…\')"><i data-lucide="share-2" style="width:20px;height:20px"></i><span>Share</span></button><button class="rc" onclick="showToast(\'Print preview\')"><i data-lucide="printer" style="width:20px;height:20px"></i><span>Print</span></button></div><div class="rgrp-lbl">Actions</div></div>'
+  +'<div class="rgrp"><div class="rcmds"><div class="rc-sm on"><i data-lucide="shield" style="width:13px;height:13px"></i>Zero Hallucination</div><div class="rc-sm" onclick="showToast(\'Track changes enabled\')"><i data-lucide="git-branch" style="width:13px;height:13px"></i>Track Changes</div><div class="rc-sm" onclick="showToast(\'Autosave on\')"><i data-lucide="cloud" style="width:13px;height:13px"></i>Autosave</div></div><div class="rgrp-lbl">Options</div></div>',
+  // 1: Review
+  '<div class="rgrp"><div class="rcmds"><button class="rc on" onclick="showToast(\'Track changes active\')"><i data-lucide="git-compare" style="width:20px;height:20px"></i><span>Track Changes</span></button><button class="rc" onclick="showToast(\'Accepting all changes\')"><i data-lucide="check" style="width:20px;height:20px"></i><span>Accept All</span></button><button class="rc" onclick="showToast(\'Rejecting change\')"><i data-lucide="x" style="width:20px;height:20px"></i><span>Reject</span></button></div><div class="rgrp-lbl">Changes</div></div>'
+  +'<div class="rgrp"><div class="rcmds"><button class="rc" onclick="setScreen(2)"><i data-lucide="message-circle" style="width:20px;height:20px"></i><span>Comments</span></button><button class="rc" onclick="showToast(\'Previous comment\')"><i data-lucide="chevron-up" style="width:20px;height:20px"></i><span>Previous</span></button><button class="rc" onclick="showToast(\'Next comment\')"><i data-lucide="chevron-down" style="width:20px;height:20px"></i><span>Next</span></button></div><div class="rgrp-lbl">Comments</div></div>'
+  +'<div class="rgrp"><div class="rcmds"><button class="rc" onclick="showToast(\'Approving proposal\')"><i data-lucide="circle-check" style="width:20px;height:20px;color:var(--g)"></i><span>Approve</span></button><button class="rc" onclick="setScreen(3)"><i data-lucide="flag" style="width:20px;height:20px;color:var(--r)"></i><span>Flag Queue</span></button><button class="rc" onclick="showToast(\'Version history\')"><i data-lucide="history" style="width:20px;height:20px"></i><span>History</span></button></div><div class="rgrp-lbl">Approval</div></div>',
+  // 2: AI Copilot
+  '<div class="rgrp"><div class="rcmds"><button class="rc btn-cop" style="color:#fff;border:none" onclick="showToast(\'Regenerating section with Copilot…\')"><i data-lucide="sparkles" style="width:20px;height:20px"></i><span>Regenerate</span></button><button class="rc" onclick="showToast(\'Opening source browser\')"><i data-lucide="database" style="width:20px;height:20px"></i><span>Sources</span></button><button class="rc" onclick="showToast(\'Confidence analysis\')"><i data-lucide="target" style="width:20px;height:20px"></i><span>Confidence</span></button></div><div class="rgrp-lbl">AI Actions</div></div>'
+  +'<div class="rgrp"><div class="rcmds"><div class="rc-sm" onclick="showToast(\'RAG retrieval settings\')"><i data-lucide="sliders" style="width:13px;height:13px"></i>RAG Settings</div><div class="rc-sm on"><i data-lucide="shield" style="width:13px;height:13px"></i>Zero-Hallucination</div><div class="rc-sm" onclick="showToast(\'Threshold: 85% / 60% / 40%\')"><i data-lucide="bar-chart-2" style="width:13px;height:13px"></i>Thresholds</div></div><div class="rgrp-lbl">Settings</div></div>'
+  +'<div class="rgrp"><div class="rcmds"><button class="rc" onclick="showToast(\'Opening Sectona Specs browser\')"><i data-lucide="table-2" style="width:20px;height:20px;color:var(--g)"></i><span>Specs Browser</span></button><button class="rc" onclick="showToast(\'Historical proposal search\')"><i data-lucide="history" style="width:20px;height:20px;color:var(--pu)"></i><span>Proposals</span></button></div><div class="rgrp-lbl">Knowledge Base</div></div>',
+  // 3: Export
+  '<div class="rgrp"><div class="rcmds"><button class="rc btn-cop" style="color:#fff;border:none" onclick="showToast(\'Exporting Word document…\')"><i data-lucide="file-text" style="width:20px;height:20px"></i><span>Word .docx</span></button><button class="rc" onclick="showToast(\'Exporting PDF…\')"><i data-lucide="file" style="width:20px;height:20px"></i><span>PDF</span></button><button class="rc" onclick="showToast(\'Saving to SharePoint…\')"><i data-lucide="cloud-upload" style="width:20px;height:20px"></i><span>SharePoint</span></button></div><div class="rgrp-lbl">Export</div></div>'
+  +'<div class="rgrp"><div class="rcmds"><button class="rc" onclick="showToast(\'Emailing via Outlook…\')"><i data-lucide="mail" style="width:20px;height:20px"></i><span>Email</span></button><button class="rc" onclick="showToast(\'Sharing via Teams…\')"><i data-lucide="share-2" style="width:20px;height:20px"></i><span>Teams</span></button><button class="rc" onclick="showToast(\'Compliance matrix Excel export…\')"><i data-lucide="table" style="width:20px;height:20px;color:var(--g)"></i><span>Compliance Matrix</span></button></div><div class="rgrp-lbl">Share</div></div>',
+  // 4: View
+  '<div class="rgrp"><div class="rcmds"><button class="rc on" onclick="showToast(\'Document view\')"><i data-lucide="file-text" style="width:20px;height:20px"></i><span>Document</span></button><button class="rc" onclick="showToast(\'Outline view\')"><i data-lucide="list" style="width:20px;height:20px"></i><span>Outline</span></button><button class="rc" onclick="showToast(\'Split view\')"><i data-lucide="layout-template" style="width:20px;height:20px"></i><span>Split</span></button></div><div class="rgrp-lbl">View</div></div>'
+  +'<div class="rgrp"><div class="rcmds"><div class="rc-sm on"><i data-lucide="eye" style="width:13px;height:13px"></i>Source Panel</div><div class="rc-sm on"><i data-lucide="message-circle" style="width:13px;height:13px"></i>Comments</div><div class="rc-sm" onclick="showToast(\'Track changes shown\')"><i data-lucide="git-compare" style="width:13px;height:13px"></i>Track Changes</div></div><div class="rgrp-lbl">Panels</div></div>',
+];
+
+function setRibbon(i){
+  for(var j=0;j<5;j++){var el=document.getElementById('rt'+j);if(el)el.classList.toggle('ac',j===i);}
+  curRibbon=i;
+  document.getElementById('ribbon-bar').innerHTML=ribbons[i];
+  ic();
+}
+
+/* ── NOTIFICATION PANEL ── */
+function toggleNotifPanel(){
+  var p=document.getElementById('notif-panel');
+  p.classList.toggle('open');
+  if(p.classList.contains('open'))renderNotifs();
+}
+function markAllRead(){
+  notifs.forEach(function(n){n.unread=false});
+  renderNotifs();
+  document.getElementById('notif-badge').style.display='none';
+}
+function renderNotifs(){
+  var h='';
+  notifs.forEach(function(n){
+    h+='<div class="ni2'+(n.unread?' unread':'')+'"><div class="nav" style="background:'+n.avc+'">'+n.av+'</div>'
+      +'<div><div style="font-size:11.5px;font-weight:'+(n.unread?700:400)+';color:var(--n90);margin-bottom:2px">'+n.title+'</div>'
+      +'<div style="font-size:11px;color:var(--n70);line-height:1.5">'+n.msg+'</div>'
+      +'<div style="font-size:10px;color:var(--n60);margin-top:3px">'+n.time+'</div>'
+      +'</div></div>';
+  });
+  document.getElementById('notif-list').innerHTML=h;
+  var unread=notifs.filter(function(n){return n.unread}).length;
+  var badge=document.getElementById('notif-badge');
+  badge.style.display=unread?'block':'none';
+  ic();
+}
+document.addEventListener('click',function(e){
+  var p=document.getElementById('notif-panel'),b=document.getElementById('notif-btn');
+  if(p.classList.contains('open')&&!p.contains(e.target)&&!b.contains(e.target)){p.classList.remove('open');}
+});
+
+/* ── DASHBOARD RENDER ── */
+function renderWF(){
+  var steps=[
+    {icon:'upload',bg:'#E8F4FD',ic:'var(--b)',l:'Upload RFP'},
+    {icon:'scan',bg:'#EDE9FF',ic:'#6B50D7',l:'Extract Requirements'},
+    {icon:'database',bg:'var(--gl)',ic:'var(--g)',l:'Retrieve Company Data'},
+    {icon:'git-compare',bg:'var(--yl)',ic:'#A06C00',l:'Match Specs & History'},
+    {icon:'bot',bg:'#E8F4FD',ic:'var(--b)',l:'Draft Proposal'},
+    {icon:'flag',bg:'var(--rl)',ic:'var(--r)',l:'Flag Missing Areas'},
+    {icon:'user-check',bg:'var(--pul)',ic:'var(--pu)',l:'Human Review'},
+    {icon:'file-output',bg:'var(--gl)',ic:'var(--g)',l:'Final Export'},
+  ];
+  var h='';
+  steps.forEach(function(s,i){
+    h+='<div class="wf-s"><div class="wf-c" style="background:'+s.bg+'"><i data-lucide="'+s.icon+'" style="width:18px;height:18px;color:'+s.ic+'"></i></div><div class="wf-l">'+s.l+'</div></div>';
+    if(i<steps.length-1)h+='<div class="wf-line"></div>';
+  });
+  document.getElementById('wf-steps').innerHTML=h;
+}
+
+function renderKPIs(){
+  var kpis=[
+    {v:'14',l:'Total Proposals',d:'<i data-lucide="trending-up" style="width:11px;height:11px"></i>+3 this week',dc:'var(--g)',c:'var(--b)'},
+    {v:'3',l:'Generating Now',d:'AI processing RFPs',dc:'var(--n60)',c:'#6B50D7'},
+    {v:'4',l:'Needs Review',d:'<i data-lucide="clock" style="width:11px;height:11px"></i>Pending input',dc:'#A06C00',c:'var(--y)'},
+    {v:'7',l:'Flagged Items',d:'<i data-lucide="triangle-alert" style="width:11px;height:11px"></i>Unmatched reqs',dc:'var(--r)',c:'var(--r)'},
+    {v:'5',l:'Finalised',d:'<i data-lucide="circle-check" style="width:11px;height:11px"></i>Exported & sent',dc:'var(--g)',c:'var(--g)'},
+  ];
+  var h='';
+  kpis.forEach(function(k){
+    h+='<div class="kpi" style="--kc:'+k.c+'" onclick="showToast(k.l)"><div class="kpi-l">'+k.l+'</div><div class="kpi-v">'+k.v+'</div><div class="kpi-d" style="color:'+k.dc+'">'+k.d+'</div></div>';
+  });
+  document.getElementById('kpi-row').innerHTML=h;
+}
+
+function renderPipe(data){
+  var sc={'Finalised':'b-fin','In Review':'b-rev','Needs Review':'b-rev','Generating…':'b-gen','Queued':'b-draft'};
+  var h='';
+  data.forEach(function(p){
+    var c=p.conf,cc=cColor(c),bc=cBarColor(c);
+    var cs=sc[p.status]||'b-draft';
+    var fl=p.flagged?'<span class="badge b-flag"><i data-lucide="flag" style="width:10px;height:10px"></i>'+p.flagged+'</span>':'<span style="color:var(--n60);font-size:11px">—</span>';
+    var dl=p.deadline==='Submitted'?'<span style="color:var(--g);font-size:11px">✓ '+p.deadline+'</span>':'<span style="font-size:11px;color:var(--o)">'+p.deadline+'</span>';
+    var prg=p.prog?'<div style="font-size:11px;font-weight:700;color:var(--b);margin-bottom:2px">'+p.prog+'%</div><div class="cb" style="width:80px"><div class="cf" style="width:'+p.prog+'%;background:var(--b)"></div></div>':'<span style="font-size:11px;color:var(--n60)">—</span>';
+    h+='<div class="pipe-row" onclick="openWs('+p.id+')">'
+      +'<div><div style="font-size:12px;font-weight:600;color:var(--n100)">'+p.title+'</div>'
+      +'<div style="font-size:10.5px;color:var(--n60);margin-top:1px">'+p.client+' · <span style="color:var(--n70)">'+p.ref+'</span></div></div>'
+      +'<div>'+prg+'</div>'
+      +'<div><div style="font-size:12px;font-weight:700;color:'+cc+'">'+( c?c+'%':'—')+'</div>'+(c?'<div class="cb"><div class="cf" style="width:'+c+'%;background:'+bc+'"></div></div>':'')+'</div>'
+      +'<div>'+fl+'</div>'
+      +'<div><span class="badge '+cs+'">'+p.status+'</span></div>'
+      +'<div>'+dl+'</div>'
+      +'<div style="display:flex;gap:4px"><button class="btn btn-sm" style="font-size:10.5px" onclick="openWs('+p.id+');event.stopPropagation()"><i data-lucide="eye" style="width:11px;height:11px"></i>View</button></div>'
+      +'</div>';
+  });
+  document.getElementById('pipe-rows').innerHTML=h;
+  ic();
+}
+function filterPipe(){
+  var q=document.getElementById('search-inp').value.toLowerCase();
+  renderPipe(proposals.filter(function(p){return(p.title+p.client).toLowerCase().includes(q)}));
+}
+
+function renderActivity(){
+  var h='';
+  activities.forEach(function(a){
+    h+='<div class="act-item'+(a.unread?' unread':'')+'"><div class="a-av" style="background:'+a.avc+'">'+a.av+'</div>'
+      +'<div><div style="font-size:11.5px;line-height:1.5;color:var(--n90)">'+a.msg+'</div>'
+      +'<div class="a-time">'+a.time+'</div></div></div>';
+  });
+  document.getElementById('act-list').innerHTML=h;
+}
+
+/* ── WORKSPACE RENDER ── */
+function openWs(id){
+  var p=proposals.find(function(x){return x.id===id});
+  if(p){
+    document.getElementById('ws-title').textContent=p.title;
+    document.getElementById('ws-client').textContent=p.client+' · '+p.ref;
+  }
+  setScreen(1);renderWs();
+}
+
+function renderWs(){
+  renderSecNav();renderDocPage();setPanelTab(0);
+}
+
+function renderSecNav(){
+  var h='';
+  sections.forEach(function(s){
+    var cc=!s.conf?'var(--r)':s.conf>=85?'var(--g)':s.conf>=60?'var(--y)':'var(--o)';
+    h+='<div class="sni" onclick="scrollToSec(\''+s.id+'\')">'
+      +'<div class="sni-dot" style="background:'+cc+'"></div>'
+      +'<span style="flex:1;font-size:11.5px">'+s.ord+'. '+s.title+'</span>'
+      +'<span style="font-size:10px;font-weight:700;color:'+cc+'">'+(s.conf?s.conf+'%':'Flag')+'</span>'
+      +(s.comments?'<i data-lucide="message-circle" style="width:11px;height:11px;color:var(--y)"></i>':'')
+      +'</div>';
+  });
+  document.getElementById('sec-nav').innerHTML=h;
+  ic();
+}
+
+function renderDocPage(){
+  var h='<div class="doc-cover">'
+    +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">'
+    +'<div style="width:40px;height:40px;background:var(--b);border-radius:4px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:900;flex-shrink:0">S</div>'
+    +'<div><div style="font-size:11px;font-weight:700;color:var(--b)">SECTONA</div><div style="font-size:10px;color:var(--n60)">Privileged Access Management</div></div>'
+    +'</div>'
+    +'<div class="doc-cov-title">Proposal Response: Privileged Access Management Suite</div>'
+    +'<div class="doc-cov-by"><i data-lucide="send" style="width:13px;height:13px;color:var(--n60)"></i>Submitted to: HDFC Bank Limited</div>'
+    +'<div class="doc-meta">'
+    +'<div class="dmi"><div class="dm-l">RFP Reference</div><div class="dm-v">HDFC/IT/PAM/2026/0312</div></div>'
+    +'<div class="dmi"><div class="dm-l">Response Date</div><div class="dm-v">23 May 2026</div></div>'
+    +'<div class="dmi"><div class="dm-l">Proposal Version</div><div class="dm-v">Draft v3 · Confidential</div></div>'
+    +'<div class="dmi"><div class="dm-l">Validity</div><div class="dm-v">90 days from date of submission</div></div>'
+    +'</div></div>';
+
+  sections.forEach(function(s){
+    var sc=scClass(s.conf);
+    var srcChips='';
+    if(s.src&&s.src.length){s.src.forEach(function(sr){srcChips+=sr==='spec'?'<span class="sch sch-spec"><i data-lucide="table-2" style="width:10px;height:10px"></i>Sectona Specs</span>':'<span class="sch sch-hist"><i data-lucide="history" style="width:10px;height:10px"></i>Historical Proposals</span>'})}
+    else{srcChips='<span class="sch sch-flag"><i data-lucide="flag" style="width:10px;height:10px"></i>Unmatched</span>'}
+
+    h+='<div class="doc-sec '+sc+'" id="'+s.id+'">'
+      +'<div class="ds-hdr">'
+      +'<div class="ds-title">'+s.ord+'. '+s.title+'</div>'
+      +'<div class="ds-badges">'+cPill(s.conf)+(s.locked?'<span class="badge b-lock" style="font-size:9px"><i data-lucide="lock" style="width:9px;height:9px"></i>Locked</span>':'')
+      +(s.status==='auto'?'<span class="badge b-fin" style="font-size:9px"><i data-lucide="circle-check" style="width:9px;height:9px"></i>Auto-accepted</span>':s.status==='flagged'?'<span class="badge b-flag" style="font-size:9px"><i data-lucide="flag" style="width:9px;height:9px"></i>Flagged</span>':'<span class="badge b-rev" style="font-size:9px">Pending Review</span>')
+      +(s.comments?'<span class="badge" style="background:var(--yl);color:#7A4A00;font-size:9px"><i data-lucide="message-circle" style="width:9px;height:9px"></i>'+s.comments+'</span>':'')
+      +'</div></div>'
+      +'<div class="ds-src">'+srcChips+'<span style="font-size:10px;color:var(--n60);margin-left:4px">Clause '+s.clause+'</span></div>';
+
+    if(s.status==='flagged'){
+      h+='<div class="ai-ph"><i data-lucide="triangle-alert" style="width:14px;height:14px"></i>'
+        +'<span><strong>NEEDS REVIEW —</strong> This requirement could not be matched to Sectona Specs or any verified historical proposal. Leave blank or escalate to product team. Do not guess.</span></div>';
+    } else {
+      h+='<div class="doc-content"><p>'+s.content+'</p></div>';
+    }
+    h+='</div>';
+    if(s.ord<sections.length)h+='<div class="sec-sep"></div>';
+  });
+
+  document.getElementById('doc-page').innerHTML=h;
+  ic();
+}
+
+function scrollToSec(id){
+  var el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('fade-in');}
+}
+
+/* ── PANEL TABS ── */
+var curPanelTab=0;
+function setPanelTab(i){
+  for(var j=0;j<3;j++){var el=document.getElementById('pt'+j);if(el)el.classList.toggle('ac',j===i);}
+  curPanelTab=i;
+  var h='';
+  if(i===0){
+    h='<div style="font-size:11px;font-weight:600;color:var(--n70);margin-bottom:8px">Sectona Specs Matched</div>';
+    [{t:'Password Vault & AES-256-GCM',r:'Spec Req #59 · Vault Module',c:92},{t:'Session Management (RDP/SSH)',r:'Spec Req #15-30 · PSM Module',c:88},{t:'Asset Discovery (Cloud + On-prem)',r:'Spec Req #9-14 · Discovery',c:91},{t:'MFA — RADIUS & IdP Federation',r:'Spec Req #60-62 · Auth Module',c:79}].forEach(function(r){
+      h+='<div class="src-ref"><div class="src-ref-title">'+r.t+'</div><div class="src-ref-meta">'+r.r+'</div><div class="src-ref-score"><span style="font-size:10px;background:var(--gl);color:var(--g);padding:1px 7px;border-radius:2px;font-weight:700">'+r.c+'%</span><span class="sch sch-spec"><i data-lucide="table-2" style="width:10px;height:10px"></i>Specs</span></div></div>';
+    });
+    h+='<div style="font-size:11px;font-weight:600;color:var(--n70);margin:12px 0 8px">Historical Proposals</div>';
+    [{t:'BFSI PAM — HDFC 2024',r:'Winning · ₹2.1 Cr',c:87},{t:'Govt. Security Platform',r:'Submitted · Ministry of Finance',c:79},{t:'Banking PAM — Yes Bank',r:'Short-listed',c:74}].forEach(function(r){
+      h+='<div class="src-ref"><div class="src-ref-title">'+r.t+'</div><div class="src-ref-meta">'+r.r+'</div><div class="src-ref-score"><span style="font-size:10px;background:var(--pul);color:var(--pu);padding:1px 7px;border-radius:2px;font-weight:700">'+r.c+'%</span><span class="sch sch-hist"><i data-lucide="history" style="width:10px;height:10px"></i>Historical</span></div></div>';
+    });
+  } else if(i===1){
+    h='<div class="cop-sug"><div class="cop-hdr"><span class="cop-chip"><i data-lucide="sparkles" style="width:10px;height:10px"></i>Copilot</span><span style="font-size:11px;font-weight:600;color:var(--n90)">Section 3 Suggestion</span></div><div class="cop-text">The session recording retention policy for RDP sessions should be explicitly stated. HDFC RFP clause 3.2.4 requires minimum 12-month retention. Sectona Specs v5.4 supports configurable retention up to 36 months.</div><div style="display:flex;gap:5px"><button class="btn btn-xs btn-primary" onclick="showToast(\'Suggestion applied\')"><i data-lucide="check" style="width:10px;height:10px"></i>Apply</button><button class="btn btn-xs btn-subtle" onclick="showToast(\'Dismissed\')">Dismiss</button></div></div>'
+      +'<div class="cop-sug"><div class="cop-hdr"><span class="cop-chip"><i data-lucide="sparkles" style="width:10px;height:10px"></i>Copilot</span><span style="font-size:11px;font-weight:600;color:var(--n90)">Section 5 Gap</span></div><div class="cop-text">PingFederate integration is mentioned with "v9.2+" qualifier — consider clarifying by checking HDFC\'s current PingFederate version from the RFP technical appendix (Appendix C).</div><div style="display:flex;gap:5px"><button class="btn btn-xs btn-primary" onclick="showToast(\'Opening Appendix C…\')"><i data-lucide="external-link" style="width:10px;height:10px"></i>Review RFP</button><button class="btn btn-xs btn-subtle">Dismiss</button></div></div>'
+      +'<div class="cop-sug"><div class="cop-hdr"><span class="cop-chip"><i data-lucide="sparkles" style="width:10px;height:10px"></i>Copilot</span><span style="font-size:11px;font-weight:600;color:var(--n90)">Section 8 — Action Needed</span></div><div class="cop-text">Deception Technology (Clause 3.7) is flagged and blank. Based on similar RFPs, this is typically a "nice-to-have" not mandatory. Recommend confirming with HDFC CISO before leaving blank.</div><div style="display:flex;gap:5px"><button class="btn btn-xs btn-warn" onclick="showToast(\'Escalated to Pre-Sales\')"><i data-lucide="send" style="width:10px;height:10px"></i>Escalate</button><button class="btn btn-xs btn-subtle">Dismiss</button></div></div>';
+  } else {
+    h='<div class="cmt-thread"><div class="cmt-section">Section 3 — Privileged Session Management</div>'
+      +'<div class="cmt-item"><div class="cmt-auth"><div style="width:18px;height:18px;border-radius:50%;background:var(--b);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff">SH</div>Saee H.</div><div class="cmt-text">Verified — session recording retention confirmed at 12 months per HDFC RFP clause 3.2.4. Applied.</div><div class="cmt-time">2 min ago · <span style="color:var(--g)">Resolved</span></div></div>'
+      +'<div class="cmt-item"><div class="cmt-auth"><div style="width:18px;height:18px;border-radius:50%;background:#8764B8;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff">RM</div>Rohan M.</div><div class="cmt-text">Please verify if HDFC requires session recording in 4K or if 1080p is acceptable per their security policy.</div><div class="cmt-time">18 min ago · <span style="color:var(--y)">Open</span></div></div></div>'
+      +'<div class="cmt-thread"><div class="cmt-section">Section 6 — SIEM Integration</div>'
+      +'<div class="cmt-item"><div class="cmt-auth"><div style="width:18px;height:18px;border-radius:50%;background:#038387;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff">AP</div>Amey P.</div><div class="cmt-text">BMC Remedy connector version — please verify compatibility with Remedy v21.x (HDFC uses this version).</div><div class="cmt-time">1.5 hrs ago · <span style="color:var(--y)">Open</span></div></div></div>';
+  }
+  document.getElementById('panel-body').innerHTML=h;
+  ic();
+}
+
+/* ── REVIEW RENDER ── */
+function renderReview(){
+  var h='';
+  sections.forEach(function(s){
+    var isFl=s.status==='flagged';
+    var cp=cPill(s.conf);
+    var stB=s.status==='auto'?'<span class="badge b-fin"><i data-lucide="circle-check" style="width:10px;height:10px"></i>Auto-accepted</span>'
+      :s.status==='flagged'?'<span class="badge b-flag"><i data-lucide="flag" style="width:10px;height:10px"></i>Needs Manual Input</span>'
+      :'<span class="badge b-rev">Pending Review</span>';
+    h+='<div class="rev-card"><div class="rev-hdr">'
+      +'<div style="display:flex;align-items:center;gap:8px">'
+      +'<span style="font-size:9.5px;font-weight:700;background:var(--n0);color:var(--n60);padding:2px 7px;border-radius:2px;border:1px solid var(--n40)">'+s.clause+'</span>'
+      +'<span style="font-size:12px;font-weight:700;color:var(--n100)">'+s.title+'</span>'
+      +'</div><div style="display:flex;gap:5px;align-items:center">'+cp+stB+'</div></div>'
+      +'<div class="rev-2col">'
+      +'<div class="rev-req"><div class="rev-col-l"><i data-lucide="file-text" style="width:12px;height:12px;color:var(--b)"></i>RFP Requirement</div>'
+      +'<div style="font-size:11.5px;color:var(--n80);line-height:1.7;font-style:italic">'+s.rfpReq+'</div></div>'
+      +'<div class="rev-ai"><div class="rev-col-l"><i data-lucide="bot" style="width:12px;height:12px;color:var(--pu)"></i>AI Generated Response</div>';
+    if(isFl){
+      h+='<div style="background:var(--ol);border:1.5px dashed var(--o);border-radius:4px;padding:10px;font-size:12px;color:var(--o);font-style:italic;display:flex;gap:8px"><i data-lucide="triangle-alert" style="width:14px;height:14px;flex-shrink:0;margin-top:1px"></i><span><strong>NEEDS REVIEW:</strong> No match found in Sectona Specs or verified proposals. Do not fabricate — escalate or leave blank.</span></div>';
+    } else {
+      h+='<div style="font-size:11.5px;color:var(--n90);line-height:1.7">'+s.content+'</div>';
+      if(s.status==='review')h+='<textarea style="width:100%;border:1px solid var(--n50);border-radius:2px;font-size:11.5px;padding:8px;font-family:var(--f);margin-top:8px;resize:none;line-height:1.6;outline:none;color:var(--n90)" rows="4" onfocus="this.style.borderColor=\'var(--b)\'" onblur="this.style.borderColor=\'\'">'+s.content+'</textarea>';
+    }
+    if(!isFl){
+      h+='<div style="margin-top:8px;padding-top:7px;border-top:1px solid var(--n40);display:flex;flex-wrap:wrap;gap:3px">'
+        +(s.src&&s.src.includes('spec')?'<span class="sch sch-spec"><i data-lucide="table-2" style="width:10px;height:10px"></i>Sectona Specs</span>':'')
+        +(s.src&&(s.src.includes('hist'))?'<span class="sch sch-hist"><i data-lucide="history" style="width:10px;height:10px"></i>Historical</span>':'')
+        +'</div>';
+    }
+    h+='</div></div>'
+      +'<div class="rev-actions">';
+    if(!isFl&&s.status!=='auto'){h+='<button class="btn btn-success btn-sm" onclick="showToast(\'Section accepted\')"><i data-lucide="circle-check" style="width:11px;height:11px"></i>Accept</button><button class="btn btn-sm" onclick="showToast(\'Regenerating…\')"><i data-lucide="refresh-cw" style="width:11px;height:11px"></i>Regenerate</button>';}
+    if(s.status==='auto')h+='<button class="btn btn-sm btn-subtle"><i data-lucide="pencil" style="width:11px;height:11px"></i>Override</button>';
+    if(isFl){h+='<button class="btn btn-warn btn-sm"><i data-lucide="pencil" style="width:11px;height:11px"></i>Add Manual Response</button><button class="btn btn-sm" onclick="showToast(\'Escalated via Teams\')"><i data-lucide="send" style="width:11px;height:11px"></i>Escalate</button>';}
+    h+='<div style="margin-left:auto;display:flex;gap:5px">';
+    if(s.comments)h+='<button class="btn btn-sm btn-subtle"><i data-lucide="message-circle" style="width:11px;height:11px;color:var(--y)"></i>'+s.comments+' comments</button>';
+    h+='<button class="btn btn-danger btn-sm" onclick="showToast(\'Section rejected\')"><i data-lucide="x" style="width:11px;height:11px"></i>Reject</button></div></div></div>';
+  });
+  document.getElementById('rev-list').innerHTML=h;
+  ic();
+}
+
+/* ── FLAG QUEUE ── */
+function renderFlags(){
+  var labels={1:'<span style="background:var(--r)">P1</span>',2:'<span style="background:var(--o)">P2</span>',3:'<span style="background:var(--y)">P3</span>'};
+  var h='';
+  flags.forEach(function(f){
+    h+='<div class="flag-card"><div class="flag-accent"></div><div class="flag-body">'
+      +'<div class="flag-priority"><div class="flag-p-badge" style="background:'+(f.priority===1?'var(--r)':f.priority===2?'var(--o)':'var(--y)')+'">P'+f.priority+'</div><span style="font-size:9px;color:var(--n60);margin-top:2px">'+(f.priority===1?'Critical':f.priority===2?'High':'Medium')+'</span></div>'
+      +'<div class="flag-item-body">'
+      +'<div style="font-size:12px;font-weight:700;color:var(--n100);margin-bottom:3px">'+f.title+'</div>'
+      +'<div style="font-size:10.5px;color:var(--n60);margin-bottom:6px;display:flex;align-items:center;gap:6px">'
+      +'<i data-lucide="file-text" style="width:10px;height:10px"></i>'+f.rfp+' · Clause '+f.clause+' · '+f.client+'</div>'
+      +'<div style="font-size:11.5px;color:var(--n80);line-height:1.65;margin-bottom:9px">'+f.desc+'</div>'
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+      +'<span style="font-size:10.5px;background:var(--yl);color:#5A3800;padding:3px 9px;border-radius:2px;font-weight:600;border:1px solid #F0D050">'+f.action+'</span>'
+      +'<span style="font-size:10.5px;color:var(--n60)">Assigned: '+f.assigned+'</span>'
+      +'<div style="margin-left:auto;display:flex;gap:5px">'
+      +'<button class="btn btn-sm" onclick="showToast(\'Manual response added\')"><i data-lucide="pencil" style="width:11px;height:11px"></i>Add Response</button>'
+      +'<button class="btn btn-sm btn-warn" onclick="showToast(\'Escalated via Teams\')"><i data-lucide="send" style="width:11px;height:11px"></i>Escalate</button>'
+      +'</div></div></div></div></div>';
+  });
+  document.getElementById('flag-list').innerHTML=h;
+  ic();
+}
+
+/* ── MODAL ── */
+var mStep=0,mTotal=4,mFile='';
+var mSteps=['Upload RFP','Extract & Analyse','AI Matching','Generate Draft'];
+
+function renderStepBar(){
+  var h='';
+  mSteps.forEach(function(s,i){
+    h+='<div class="si">';
+    if(i>0)h+='<div class="sline'+(i<=mStep?' done':'')+'"></div>';
+    h+='<div class="sc"><div class="scirc'+(i<mStep?' done':i===mStep?' active':'')+'">'+(i<mStep?'<i data-lucide="check" style="width:12px;height:12px"></i>':i+1)+'</div><div class="slbl'+(i===mStep?' active':i<mStep?' done':'')+'">'+s+'</div></div></div>';
+  });
+  document.getElementById('step-bar').innerHTML=h;ic();
+}
+
+function renderModalBody(){
+  var body=document.getElementById('modal-body'),info=document.getElementById('m-info');
+  var nb=document.getElementById('btn-next'),bb=document.getElementById('btn-back');
+  bb.style.display=mStep>0?'flex':'none';
+  if(mStep===0){
+    info.textContent='Step 1 of 4 · Upload the client RFP document';
+    nb.innerHTML='Next <i data-lucide="arrow-right" style="width:12px;height:12px"></i>';
+    body.innerHTML='<div class="callout"><i data-lucide="info" style="width:16px;height:16px;flex-shrink:0;margin-top:1px"></i>Upload the incoming client RFP. The AI will parse requirements and match them against Sectona Specs and historical proposals. Only verified capabilities are included — unmatched requirements are flagged.</div>'
+      +'<div class="fr s1"><div class="fg"><label class="fl">Client / Organisation Name <small>(required)</small></label><input class="fi" placeholder="e.g. HDFC Bank, Reserve Bank of India"/></div></div>'
+      +'<div class="fr"><div class="fg"><label class="fl">RFP Reference Number</label><input class="fi" placeholder="HDFC/IT/PAM/2026/0312"/></div><div class="fg"><label class="fl">Submission Deadline</label><input class="fi" type="date"/></div></div>'
+      +'<div class="fr s1"><div class="fg"><label class="fl">Upload RFP Document <small>(PDF or Word · max 25MB)</small></label>'
+      +'<div class="uz'+(mFile?' has-file':'')+'" id="uz" onclick="triggerUpload()" ondragover="event.preventDefault();this.classList.add(\'drag\')" ondragleave="this.classList.remove(\'drag\')" ondrop="handleDrop(event)">'
+      +(mFile?'<i data-lucide="file-check" style="width:30px;height:30px;color:var(--g);display:block;margin:0 auto 8px"></i><div style="font-size:13px;font-weight:600;color:var(--g)">'+mFile+'</div><div style="font-size:11px;color:var(--g);margin-top:4px">✓ Ready for processing</div>'
+        :'<i data-lucide="cloud-upload" style="width:32px;height:32px;color:var(--n60);display:block;margin:0 auto 9px"></i><div style="font-size:13px;font-weight:600;color:var(--n90);margin-bottom:4px">Drop RFP here or click to browse</div><div style="font-size:11px;color:var(--n60)">Supports PDF, DOCX · Max 25MB</div>')
+      +'</div><input type="file" id="fi2" style="display:none" accept=".pdf,.doc,.docx" onchange="handleFileSelect(this)"/></div></div>';
+    ic();
+  } else if(mStep===1){
+    info.textContent='Step 2 of 4 · Extracting and analysing RFP requirements';
+    body.innerHTML='<div class="callout success" style="margin-bottom:14px"><i data-lucide="circle-check" style="width:16px;height:16px;flex-shrink:0;margin-top:1px"></i>RFP parsed successfully. <strong>48 requirements</strong> identified across 9 sections.</div>'
+      +'<div style="font-size:12px;font-weight:600;color:var(--n90);margin-bottom:10px">Extracted Requirement Sections</div>'
+      +'<div style="display:flex;flex-direction:column;gap:6px">'
+      +['Executive Overview & Company Profile (6 reqs)','Asset & Account Discovery (8 reqs)','Privileged Session Management (10 reqs)','Password Vault & Key Management (7 reqs)','Multi-Factor Authentication (4 reqs)','SIEM & Ticketing Integration (5 reqs)','Privileged Access Governance (4 reqs)','Encryption & Security Standards (2 reqs)','Compliance & Reporting (2 reqs)'].map(function(s,i){
+        return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--n10);border-radius:2px;font-size:11.5px;border:1px solid var(--n40)">'
+          +'<div style="display:flex;align-items:center;gap:8px"><i data-lucide="layout-list" style="width:13px;height:13px;color:var(--n60)"></i>'+s.replace(/ \(\d+ reqs\)/,'')+'</div>'
+          +'<span class="badge b-gen">'+s.match(/\((\d+)/)[1]+' reqs</span></div>';
+      }).join('')+'</div>';
+    ic();
+  } else if(mStep===2){
+    info.textContent='Step 3 of 4 · Semantic RAG matching against knowledge sources';
+    body.innerHTML='<div style="font-size:12px;font-weight:600;color:var(--n90);margin-bottom:10px">Retrieval-Augmented Matching</div>'
+      +[{t:'Sectona Specs v5.4 (Primary)',s:75,c:89,bg:'var(--gl)',ic:'table-2',col:'var(--g)'},
+        {t:'Filled Proposals — Historical (28)',s:2140,c:76,bg:'var(--pul)',ic:'history',col:'var(--pu)'},
+        {t:'Fine-tuning Q&A Knowledge Base',s:340,c:81,bg:'var(--bll)',ic:'message-circle-question',col:'var(--b)'}].map(function(src){
+          return '<div class="mc"><div class="mi" style="background:'+src.bg+'"><i data-lucide="'+src.ic+'" style="width:20px;height:20px;color:'+src.col+'"></i></div>'
+            +'<div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--n90);margin-bottom:2px">'+src.t+'</div>'
+            +'<div style="font-size:10.5px;color:var(--n60)">'+src.s.toLocaleString()+' items searched · Semantic vector RAG</div>'
+            +'<div style="margin-top:6px;display:flex;align-items:center;gap:9px"><span style="font-size:10px;background:var(--gl);color:var(--g);padding:2px 8px;border-radius:2px;font-weight:700">'+src.c+'% avg. match</span>'
+            +'<div style="background:var(--n40);border-radius:2px;height:4px;overflow:hidden;width:150px"><div style="width:'+src.c+'%;height:100%;background:var(--g);border-radius:2px"></div></div>'
+            +'</div></div></div>';
+        }).join('')
+      +'<div style="background:var(--rl);border:1px solid #EDAAAC;border-radius:4px;padding:10px 12px;font-size:11.5px;color:var(--r);margin-top:8px">'
+      +'<div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:5px"><i data-lucide="flag" style="width:13px;height:13px"></i>2 requirements unmatched — will be flagged</div>'
+      +'<div>Deception Technology (Clause 3.7), Quantum-Safe Encryption (Clause 3.9) — not found in any data source. These will be blank with "NEEDS REVIEW" placeholder in the proposal.</div></div>';
+    ic();
+  } else {
+    info.textContent='Step 4 of 4 · Generating proposal draft section by section';
+    nb.innerHTML='<i data-lucide="rocket" style="width:12px;height:12px"></i>Open in Workspace';
+    var gsteps=[
+      {l:'Executive Summary',s:'Matched from Sectona overview + 3 winning proposals',st:'done'},
+      {l:'Understanding of Requirements',s:'Synthesised from RFP sections 1-3',st:'done'},
+      {l:'Asset & Account Discovery',s:'Matched from Sectona Specs #9–14 · Confidence 88%',st:'done'},
+      {l:'Privileged Session Management',s:'Matched from Specs #15–30 + 2 historical proposals',st:'done'},
+      {l:'Password Vault & Key Management',s:'Matched from Specs #31–42 · Confidence 85%',st:'done'},
+      {l:'Multi-Factor Authentication',s:'Matched from Specs #60–62 · Processing…',st:'run'},
+      {l:'SIEM & Ticketing Integration',s:'Searching historical proposals…',st:'wait'},
+      {l:'Privileged Access Governance',s:'Pending',st:'wait'},
+      {l:'UEBA / Behavioural Analytics',s:'Pending',st:'wait'},
+      {l:'Implementation Plan',s:'Pending · Historical proposals reference',st:'wait'},
+      {l:'Flagging: Deception Technology',s:'Unmatched — Clause 3.7 flagged for manual review',st:'flag'},
+      {l:'Flagging: Quantum-Safe Encryption',s:'Unmatched — Clause 3.9 flagged for manual review',st:'flag'},
+    ];
+    var prog=42;
+    body.innerHTML='<div class="ptrack" style="margin-bottom:12px"><div class="pfill" style="width:'+prog+'%"></div></div>'
+      +'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--n60);margin-bottom:12px"><span>Generating section by section — not one-shot.</span><span style="font-weight:600;color:var(--b)">'+prog+'% complete</span></div>'
+      +'<div>'+gsteps.map(function(g){return'<div class="gs"><div class="gd '+g.st+'"></div><div><div class="gl2 '+g.st+'">'+(g.st==='done'?'✓ ':g.st==='run'?'⟳ ':g.st==='flag'?'⚑ ':'')+g.l+'</div><div class="gsub">'+g.s+'</div></div></div>';}).join('')+'</div>'
+      +'<div class="callout warn" style="margin-top:14px"><i data-lucide="shield" style="width:16px;height:16px;flex-shrink:0;margin-top:1px"></i>Zero hallucination policy active. Only Sectona Specs and verified proposals are used. Unmatched requirements flagged — never invented.</div>';
+    ic();
+  }
+}
+
+function triggerUpload(){document.getElementById('fi2').click()}
+function handleFileSelect(inp){if(inp.files&&inp.files[0]){mFile=inp.files[0].name;renderModalBody();}}
+function handleDrop(e){e.preventDefault();document.getElementById('uz').classList.remove('drag');if(e.dataTransfer.files&&e.dataTransfer.files[0]){mFile=e.dataTransfer.files[0].name;renderModalBody();}}
+function modalNext(){
+  if(mStep===3){closeModal();proposals.unshift({id:99,title:'New Client Proposal',client:'New Client (Demo)',ref:'DEMO/2026/001',conf:71,prog:100,flagged:2,sections:12,status:'In Review',deadline:'20 Jun 2026',value:'₹2.0 Cr',rev:{n:'Saee H.',i:'SH',c:'#0078D4'},stage:'review'});renderPipe(proposals);openWs(99);showToast('Proposal generated · Opening workspace…');return;}
+  if(mStep<mTotal-1){mStep++;renderStepBar();renderModalBody();}
+}
+function modalBack(){if(mStep>0){mStep--;renderStepBar();renderModalBody();}}
+function openModal(){mStep=0;mFile='';document.getElementById('modal-overlay').classList.add('open');renderStepBar();renderModalBody();}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open')}
+
+/* ── INIT ── */
+renderKPIs();renderWF();renderPipe(proposals);renderActivity();
+renderWs();renderReview();renderFlags();renderNotifs();
+setRibbon(0);ic();
+document.getElementById('notif-badge').style.display='block';
+
+// Keyboard shortcut
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){closeModal();document.getElementById('notif-panel').classList.remove('open');}
+});
+</script>
+</body>
+</html>

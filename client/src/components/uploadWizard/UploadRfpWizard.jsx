@@ -1,114 +1,51 @@
-import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { X, UploadCloud } from 'lucide-react';
-import {
-  uploadRfp,
-  getProposal,
-  confirmHandoff,
-  importFlowResults,
-  getHandoffConfig
-} from '../../api/proposals.api';
+import { X, UploadCloud, FileCheck2, FileSpreadsheet, Send, Clock, ListChecks } from 'lucide-react';
+import { uploadRfp } from '../../api/proposals.api';
 import { useToast } from '../../context/ToastContext';
-import DetailsStep from './steps/DetailsStep';
-import HandoffStep from './steps/HandoffStep';
-import WaitStep from './steps/WaitStep';
-import PasteStep from './steps/PasteStep';
-import DoneStep from './steps/DoneStep';
-
-const STEPS = [
-  { key: 'details', label: 'Upload RFP' },
-  { key: 'handoff', label: 'Send to OneDrive' },
-  { key: 'wait', label: 'Processing' },
-  { key: 'paste', label: 'Paste Results' },
-  { key: 'done', label: 'Review' }
-];
 
 /**
- * Five-step wizard around the manual OneDrive round trip.
+ * Just the upload form now.
  *
- * All progress lives on the server (job.state + handoffConfirmedAt), so there
- * is no client-only state to lose — closing the browser mid-handoff and
- * reopening from the dashboard resumes exactly where it left off.
+ * Everything after the upload — the OneDrive handoff, the wait, pasting the
+ * results — lives on /proposals/:id/handoff instead. That part of the flow
+ * spans 5–20 minutes and is meant to be walked away from, which a modal
+ * actively discourages; this modal only has to handle the ten seconds of
+ * actual form-filling.
  */
-export default function UploadRfpWizard({ onClose, resumeProposalId = null }) {
-  const [proposalId, setProposalId] = useState(resumeProposalId);
-  const [step, setStep] = useState(resumeProposalId ? null : 'details');
-  const [importResult, setImportResult] = useState(null);
-  const [importError, setImportError] = useState('');
-  const hydratedRef = useRef(false);
+export default function UploadRfpWizard({ onClose }) {
+  const [file, setFile] = useState(null);
+  const [org, setOrg] = useState('');
+  const [title, setTitle] = useState('');
+  const [deadline, setDeadline] = useState('');
+  const [dragging, setDragging] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const fileInputRef = useRef(null);
 
   const navigate = useNavigate();
   const showToast = useToast();
   const queryClient = useQueryClient();
 
-  const { data: proposal } = useQuery({
-    queryKey: ['proposal', proposalId],
-    queryFn: () => getProposal(proposalId),
-    enabled: !!proposalId
-  });
-
-  const { data: config } = useQuery({ queryKey: ['handoffConfig'], queryFn: getHandoffConfig });
-
-  // Resume: pick the step from server state, once, so it doesn't fight the
-  // user's own navigation afterwards.
-  useEffect(() => {
-    if (hydratedRef.current || !proposal || step !== null) return;
-    hydratedRef.current = true;
-
-    const state = proposal.job?.state;
-    if (state === 'done' || proposal.sections?.length) {
-      setStep('done');
-      return;
-    }
-    if (state === 'awaiting_results') {
-      const minWaitMs = (config?.minWaitMinutes ?? 5) * 60_000;
-      const elapsed = proposal.handoffConfirmedAt
-        ? Date.now() - new Date(proposal.handoffConfirmedAt).getTime()
-        : 0;
-      // Back after a long break — skip the timer and go straight to pasting.
-      setStep(elapsed > minWaitMs ? 'paste' : 'wait');
-      return;
-    }
-    setStep('handoff');
-  }, [proposal, config, step]);
+  const isXlsx = /\.xlsx$/i.test(file?.name || '');
 
   const uploadMutation = useMutation({
-    mutationFn: uploadRfp,
+    mutationFn: (formData) => uploadRfp(formData, setProgress),
     onSuccess: (created) => {
-      setProposalId(created._id);
       localStorage.setItem('lastProposalId', created._id);
       queryClient.setQueryData(['proposal', created._id], created);
       queryClient.invalidateQueries({ queryKey: ['proposals'] });
-      hydratedRef.current = true;
-      setStep('handoff');
+      onClose();
+      navigate(`/proposals/${created._id}/handoff`);
     },
-    onError: (err) => showToast(err.response?.data?.message || 'Upload failed')
+    onError: (err) => {
+      setProgress(0);
+      showToast(err.response?.data?.message || 'Upload failed');
+    }
   });
 
-  const handoffMutation = useMutation({
-    mutationFn: () => confirmHandoff(proposalId),
-    onSuccess: (updated) => {
-      queryClient.setQueryData(['proposal', proposalId], updated);
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
-      setStep('wait');
-    },
-    onError: (err) => showToast(err.response?.data?.message || 'Could not save')
-  });
-
-  const importMutation = useMutation({
-    mutationFn: (json) => importFlowResults(proposalId, json),
-    onSuccess: (data) => {
-      setImportError('');
-      setImportResult(data);
-      queryClient.setQueryData(['proposal', proposalId], data.proposal);
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
-      setStep('done');
-    },
-    onError: (err) => setImportError(err.response?.data?.message || 'Could not import that JSON')
-  });
-
-  function handleUpload({ org, title, deadline, file }) {
+  function handleSubmit(e) {
+    e.preventDefault();
     if (!org.trim() || !file) {
       showToast('Client name and RFP file are required');
       return;
@@ -121,94 +58,153 @@ export default function UploadRfpWizard({ onClose, resumeProposalId = null }) {
     uploadMutation.mutate(formData);
   }
 
-  function handleImport(json) {
-    if (proposal?.sections?.length) {
-      const ok = window.confirm(
-        `This replaces the ${proposal.sections.length} requirements already imported, discarding any edits. Continue?`
-      );
-      if (!ok) return;
-    }
-    importMutation.mutate(json);
-  }
-
-  function openReview() {
-    localStorage.setItem('lastProposalId', proposalId);
-    onClose();
-    navigate(`/proposals/${proposalId}/compliance`);
-  }
-
-  const activeIdx = Math.max(0, STEPS.findIndex((s) => s.key === step));
+  const busy = uploadMutation.isPending;
+  // Once the bytes are up, the server is still converting/creating — say so
+  // rather than parking a full bar with no explanation.
+  const busyLabel = progress < 100 ? `Uploading… ${progress}%` : isXlsx ? 'Converting spreadsheet to PDF…' : 'Preparing…';
 
   return (
-    <div className="modal-overlay open" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-overlay open" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="modal">
         <div className="modal-hdr">
           <div className="modal-title">
             <UploadCloud size={18} color="var(--navy)" />
-            {resumeProposalId ? 'Continue RFP Handoff' : 'Upload RFP & Run Compliance Analysis'}
+            Upload RFP
           </div>
-          <button className="modal-close" onClick={onClose}>
+          <button className="modal-close" onClick={onClose} disabled={busy}>
             <X size={18} />
           </button>
         </div>
 
-        {step && step !== 'details' && (
-          <div className="step-bar">
-            {STEPS.map((s, i) => (
-              <div className="step-item" key={s.key}>
-                {i > 0 && <div className={`step-line${i <= activeIdx ? ' done' : ''}`} />}
-                <div className="step-col">
-                  <div className={`step-circle${i < activeIdx ? ' done' : i === activeIdx ? ' active' : ''}`}>
-                    {i < activeIdx ? '✓' : i + 1}
-                  </div>
-                  <div className={`step-lbl${i === activeIdx ? ' active' : i < activeIdx ? ' done' : ''}`}>
-                    {s.label}
-                  </div>
+        <form onSubmit={handleSubmit}>
+          <div className="modal-body">
+            {/* Set expectations before they start — the wait in the middle is the
+                surprising part, and knowing about it up front makes it fine. */}
+            <div className="callout" style={{ alignItems: 'flex-start' }}>
+              <div>
+                <div style={{ fontWeight: 700, marginBottom: 6 }}>What happens next</div>
+                <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 11 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <Send size={12} /> You add it to OneDrive
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <Clock size={12} /> ~5 min analysis
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <ListChecks size={12} /> You review &amp; export
+                  </span>
                 </div>
               </div>
-            ))}
+            </div>
+
+            <div className="form-row single">
+              <div className="form-group">
+                <label className="form-label">
+                  Client / Organisation Name <small>(required)</small>
+                </label>
+                <input
+                  className="form-input"
+                  value={org}
+                  onChange={(e) => setOrg(e.target.value)}
+                  placeholder="e.g. HDFC Bank"
+                  disabled={busy}
+                />
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label className="form-label">Proposal Title</label>
+                <input
+                  className="form-input"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. PAM Procurement RFP"
+                  disabled={busy}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Deadline</label>
+                <input
+                  className="form-input"
+                  type="date"
+                  value={deadline}
+                  onChange={(e) => setDeadline(e.target.value)}
+                  disabled={busy}
+                />
+              </div>
+            </div>
+
+            <div className="form-row single">
+              <div className="form-group">
+                <label className="form-label">
+                  RFP Document <small>(PDF, Word or Excel)</small>
+                </label>
+                <div
+                  className={`upload-zone${dragging ? ' drag' : ''}${file ? ' has-file' : ''}`}
+                  onClick={() => !busy && fileInputRef.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                    if (!busy && e.dataTransfer.files?.[0]) setFile(e.dataTransfer.files[0]);
+                  }}
+                >
+                  {file ? (
+                    <>
+                      {isXlsx ? (
+                        <FileSpreadsheet size={30} color="var(--green)" />
+                      ) : (
+                        <FileCheck2 size={30} color="var(--green)" />
+                      )}
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--green-txt)' }}>{file.name}</div>
+                      <div style={{ fontSize: 11, color: 'var(--green-txt)', marginTop: 4 }}>
+                        {isXlsx
+                          ? "We'll convert this to a PDF — the analysis only starts for PDFs"
+                          : 'Ready to upload'}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud size={32} color="var(--txt3)" />
+                      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                        Drop the RFP here or click to browse
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--txt3)' }}>PDF, DOCX or XLSX · up to 25MB</div>
+                    </>
+                  )}
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  style={{ display: 'none' }}
+                  accept=".pdf,.doc,.docx,.xlsx"
+                  onChange={(e) => setFile(e.target.files?.[0] || null)}
+                />
+              </div>
+            </div>
+
+            {busy && (
+              <>
+                <div className="wait-bar">
+                  <div className="wait-fill" style={{ width: `${Math.max(6, progress)}%`, transition: 'width .25s' }} />
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--txt2)', marginTop: 6 }}>{busyLabel}</div>
+              </>
+            )}
           </div>
-        )}
 
-        {step === null && (
-          <div className="modal-body" style={{ color: 'var(--txt3)', fontSize: 12 }}>Loading…</div>
-        )}
-
-        {step === 'details' && <DetailsStep onSubmit={handleUpload} pending={uploadMutation.isPending} />}
-
-        {step === 'handoff' && proposal && (
-          <HandoffStep
-            proposal={proposal}
-            config={config}
-            pending={handoffMutation.isPending}
-            onConfirm={() => handoffMutation.mutate()}
-            onClose={onClose}
-          />
-        )}
-
-        {step === 'wait' && proposal && (
-          <WaitStep
-            proposal={proposal}
-            config={config}
-            onReady={() => setStep('paste')}
-            onClose={onClose}
-          />
-        )}
-
-        {step === 'paste' && proposal && (
-          <PasteStep
-            proposal={proposal}
-            config={config}
-            pending={importMutation.isPending}
-            error={importError}
-            warnings={importResult?.warnings}
-            onImport={handleImport}
-          />
-        )}
-
-        {step === 'done' && proposal && (
-          <DoneStep proposal={proposal} result={importResult} onOpen={openReview} />
-        )}
+          <div className="modal-ftr">
+            <span style={{ fontSize: 10.5, color: 'var(--txt3)' }}>Step 1 of 3 · Upload</span>
+            <button className="btn btn-primary btn-sm" type="submit" disabled={busy}>
+              {busy ? 'Working…' : 'Upload & continue'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

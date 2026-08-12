@@ -29,10 +29,37 @@ function nextAction(p) {
   return { label: 'Review', icon: <SearchIcon size={11} /> };
 }
 
+/**
+ * A two-dot echo of the handoff pipeline, so the dashboard answers "which half
+ * is this waiting on" without opening anything.
+ */
+function PipelineDots({ stage }) {
+  if (!AWAITING.has(stage)) return null;
+  const sent = stage === 'awaiting_results';
+  const dot = (filled, colour, title) => (
+    <span
+      title={title}
+      style={{
+        width: 7, height: 7, borderRadius: '50%', display: 'inline-block',
+        background: filled ? colour : 'transparent',
+        border: filled ? 'none' : '1.5px solid var(--border2)'
+      }}
+    />
+  );
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 3 }}>
+      {dot(true, sent ? 'var(--green)' : 'var(--orange)', sent ? 'Document sent' : 'Document not sent yet')}
+      {dot(false, '', 'Results not imported yet')}
+      <span style={{ fontSize: 9.5, color: 'var(--txt3)' }}>
+        {sent ? 'awaiting results' : 'awaiting document'}
+      </span>
+    </span>
+  );
+}
+
 export default function DashboardPage() {
   const [search, setSearch] = useState('');
   const [showWizard, setShowWizard] = useState(false);
-  const [resumeId, setResumeId] = useState(null);
   const navigate = useNavigate();
 
   const { data: proposals = [], isLoading, isError } = useQuery({
@@ -51,11 +78,9 @@ export default function DashboardPage() {
 
   function openProposal(p) {
     localStorage.setItem('lastProposalId', p._id);
-    if (AWAITING.has(p.stage)) {
-      setResumeId(p._id);
-      return;
-    }
-    navigate(`/proposals/${p._id}/compliance`);
+    // Mid-handoff proposals go to their status board rather than reopening a
+    // modal, so the wait has a real page to live on.
+    navigate(AWAITING.has(p.stage) ? `/proposals/${p._id}/handoff` : `/proposals/${p._id}/compliance`);
   }
 
   return (
@@ -125,6 +150,7 @@ export default function DashboardPage() {
                 <div style={{ fontSize: 10.5, color: 'var(--txt2)', marginTop: 1 }}>
                   {p.org} · <span style={{ color: 'var(--txt3)' }}>{p.reviewer}</span>
                 </div>
+                <PipelineDots stage={p.stage} />
               </div>
               <div>
                 <div style={{ fontSize: 12, fontWeight: 700, color: confColor(p.overallConfidence) }}>
@@ -156,7 +182,6 @@ export default function DashboardPage() {
       </div>
 
       {showWizard && <UploadRfpWizard onClose={() => setShowWizard(false)} />}
-      {resumeId && <UploadRfpWizard resumeProposalId={resumeId} onClose={() => setResumeId(null)} />}
     </div>
   );
 }

@@ -6,11 +6,16 @@ import { confPct } from '../../utils/confidence';
 const TEXT_FIELDS = ['clauseId', 'title', 'content'];
 const AUTOSAVE_MS = 800;
 
-/** Cheap row estimate — measuring scrollHeight on 200 textareas is what janks. */
+/**
+ * Cheap row estimate — measuring scrollHeight on 200 textareas is what janks.
+ * charsPerRow is tuned to each column's rendered width; erring generous is
+ * deliberate, since a reason silently cut off mid-sentence is worse than a
+ * slightly tall row.
+ */
 function estimateRows(text, charsPerRow) {
   const lines = String(text || '').split('\n').length;
   const wrapped = Math.ceil((text || '').length / charsPerRow);
-  return Math.min(10, Math.max(2, Math.max(lines, wrapped)));
+  return Math.min(14, Math.max(2, Math.max(lines, wrapped)));
 }
 
 /**
@@ -130,7 +135,7 @@ function ComplianceRow({ section, selected, onToggle, onSave, onDelete, flash })
       <td>
         <textarea
           className="cell-area"
-          rows={estimateRows(draft.title, 46)}
+          rows={estimateRows(draft.title, 34)}
           value={draft.title}
           onFocus={() => (focusedRef.current = 'title')}
           onChange={onTextChange('title')}
@@ -188,7 +193,7 @@ function ComplianceRow({ section, selected, onToggle, onSave, onDelete, flash })
       <td>
         <textarea
           className="cell-area"
-          rows={estimateRows(draft.content, 64)}
+          rows={estimateRows(draft.content, 46)}
           value={draft.content}
           onFocus={() => (focusedRef.current = 'content')}
           onChange={onTextChange('content')}

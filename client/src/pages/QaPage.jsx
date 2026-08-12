@@ -93,7 +93,12 @@ export default function QaPage() {
       {tab === 'add' && (
         <div style={{ flex: 1, overflowY: 'auto', padding: 14, background: 'var(--bg)' }}>
           <div style={{ maxWidth: 760, margin: '0 auto', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', padding: 18, boxShadow: 'var(--sh-md)' }}>
-            <div className="callout" style={{ marginBottom: 14 }}>Capture SME knowledge not covered in proposal documents. Only <strong>Approved</strong> entries are used during AI generation.</div>
+            <div className="callout" style={{ marginBottom: 14 }}>
+              <div>
+                Capture SME knowledge not covered in proposal documents. Only <strong>Approved</strong>{' '}
+                entries are used during AI generation.
+              </div>
+            </div>
             <div className="form-row single">
               <div className="form-group">
                 <label className="form-label">Question</label>

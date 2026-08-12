@@ -23,9 +23,13 @@ export default function MergeConfirmModal({ sections, busy, onConfirm, onCancel 
         </div>
 
         <div className="modal-body">
+          {/* .callout is display:flex — bare text nodes would each become a
+              flex item and lay out side by side, so keep it in one child. */}
           <div className="callout warn">
-            The merged row&apos;s compliance status will be set to <strong>Needs Decision</strong> — you decide
-            whether the combined requirement is met. Everything below stays editable afterwards.
+            <div>
+              The merged row&apos;s compliance status will be set to <strong>Needs Decision</strong> — you
+              decide whether the combined requirement is met. Everything below stays editable afterwards.
+            </div>
           </div>
 
           <div className="form-group" style={{ marginBottom: 12 }}>

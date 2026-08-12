@@ -235,7 +235,13 @@ svg{display:inline-block;vertical-align:middle;flex-shrink:0}
 .cell-input:hover,.cell-area:hover,.cell-select:hover{border-color:var(--border2);background:var(--white)}
 .cell-input:focus,.cell-area:focus,.cell-select:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 3px rgba(26,109,181,.1)}
 .cell-select{cursor:pointer;font-weight:600;font-size:10.5px}
-.cell-num{text-align:center}
+.cell-num{text-align:center;font-weight:700}
+/* Confidence keeps its pill colour while staying editable — .cell-input's
+   transparent background would otherwise win on source order. */
+.cell-input.pct-hi{background:var(--green-bg);color:var(--green-txt)}
+.cell-input.pct-med{background:var(--amber-bg);color:var(--amber-txt)}
+.cell-input.pct-lo{background:var(--red-bg);color:var(--red-txt)}
+.cell-input.pct-hi:focus,.cell-input.pct-med:focus,.cell-input.pct-lo:focus{background:var(--white)}
 
 .row-sel{box-shadow:inset 3px 0 0 var(--blue)}
 .row-flash{animation:rowflash 1.6s ease}
@@ -260,6 +266,40 @@ svg{display:inline-block;vertical-align:middle;flex-shrink:0}
 .step-num{flex-shrink:0;width:18px;height:18px;border-radius:50%;background:var(--navy2);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
 
 .file-card{display:flex;align-items:center;gap:11px;border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 13px;background:var(--bg2);margin-bottom:12px}
+
+/* --- Handoff pipeline ---------------------------------------------------
+   Two lanes, one per artefact: the document going out and the results file
+   coming back. The whole point is that a glance answers "which half am I
+   waiting on" without reading anything. */
+.pipe{max-width:720px}
+.lane{display:flex;gap:13px;padding:15px 16px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--white);position:relative;transition:border-color .2s,background .2s}
+.lane+.lane{margin-top:24px}
+.lane+.lane::before{content:'';position:absolute;left:31px;top:-24px;width:2px;height:24px;background:var(--border2)}
+.lane.done+.lane::before{background:#9ACC85}
+
+.lane.done{border-color:#9ACC85;background:var(--green-bg)}
+.lane.active{border-color:var(--blue-l);background:var(--blue-xl)}
+.lane.attn{border-color:#F2C070;background:var(--amber-bg)}
+.lane.idle{opacity:.6}
+
+.lane-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;font-weight:700;color:#fff;background:var(--border2)}
+.lane.done .lane-icon{background:var(--green)}
+.lane.active .lane-icon{background:var(--blue)}
+.lane.attn .lane-icon{background:var(--orange)}
+
+.lane-body{flex:1;min-width:0}
+.lane-title{font-size:13px;font-weight:700;color:var(--txt1);display:flex;align-items:center;gap:8px}
+.lane-sub{font-size:11.5px;color:var(--txt2);margin-top:3px;line-height:1.6}
+.lane-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+
+.wait-bar{height:6px;border-radius:4px;background:rgba(13,31,56,.12);overflow:hidden;margin-top:10px}
+.wait-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--blue-l));transition:width 1s linear}
+.wait-fill.ready{background:linear-gradient(90deg,var(--green),#4E9E42)}
+
+.spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.elapsed{font-variant-numeric:tabular-nums;font-weight:700;color:var(--navy)}
 
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:transparent}

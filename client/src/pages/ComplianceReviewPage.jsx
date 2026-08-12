@@ -261,8 +261,10 @@ export default function ComplianceReviewPage() {
               </th>
               <th style={{ width: 90 }}>Req ID</th>
               <th style={{ minWidth: 260 }}>Requirement</th>
-              <th style={{ width: 150 }}>Compliance</th>
-              <th style={{ width: 140 }}>Review Flag</th>
+              {/* Wide enough for "Insufficient Evidence" — a select shows the
+                  selected option verbatim, so a narrow column just clips it. */}
+              <th style={{ width: 176 }}>Compliance</th>
+              <th style={{ width: 136 }}>Review Flag</th>
               <th style={{ width: 86 }}>Confidence</th>
               <th style={{ minWidth: 320 }}>Reason / Remark</th>
               <th style={{ width: 56 }} />

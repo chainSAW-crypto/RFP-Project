@@ -28,9 +28,14 @@ export const exportProposalXlsxUrl = (id) =>
 export const rfpFileUrl = (proposal) =>
   `${axiosClient.defaults.baseURL.replace(/\/api\/?$/, '')}${proposal.handoffPdfPath || proposal.rfpFilePath}`;
 
-export const uploadRfp = (formData) =>
+/** onProgress reports 0-100 while the file uploads — worth showing on a 25MB RFP. */
+export const uploadRfp = (formData, onProgress) =>
   axiosClient
-    .post('/rfps', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+    .post('/rfps', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (e) =>
+        onProgress?.(e.total ? Math.round((e.loaded * 100) / e.total) : 0)
+    })
     .then((r) => r.data);
 
 export const getHandoffConfig = () => axiosClient.get('/config/handoff').then((r) => r.data);

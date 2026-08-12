@@ -9,19 +9,23 @@ const Proposal = require('./models/Proposal');
 const MasterProposal = require('./models/MasterProposal');
 const QaEntry = require('./models/QaEntry');
 
-async function seed() {
-  await connectDB();
+function seed() {
+  connectDB();
 
-  await Promise.all([Proposal.deleteMany({}), MasterProposal.deleteMany({}), QaEntry.deleteMany({})]);
+  Proposal.removeAll();
+  MasterProposal.removeAll();
+  QaEntry.removeAll();
 
-  await Proposal.create([
+  [
     {
       title: 'PAM Solution Procurement',
       org: 'BFSI Enterprise Client',
       deadline: new Date('2026-06-02'),
-      overallConfidence: 71,
-      status: 'In Review',
-      stage: 'review',
+      overallConfidence: 47,
+      // Consistent with what computeRollups() derives from the sections below:
+      // one is Must Review, so the proposal needs review.
+      status: 'Needs Review',
+      stage: 'flagged',
       reviewer: 'Saee H.',
       historicalMatchCount: 3,
       // response/status are derived from complianceStatus/reviewFlag — see
@@ -80,15 +84,15 @@ async function seed() {
         message: 'Waiting for the document to be added to the OneDrive folder'
       }
     }
-  ]);
+  ].forEach((p) => Proposal.create(p));
 
-  await MasterProposal.create([
+  [
     { name: 'Sectona PAM Enterprise — BFSI', version: 'v3.2', industry: 'Banking & Financial', productLine: 'PAM Core + Vault', owner: 'Rohan M.', isDefault: true },
     { name: 'Sectona PAM — Government & PSU', version: 'v2.8', industry: 'Government / PSU', productLine: 'PAM Core + Governance', owner: 'Saee H.' },
     { name: 'Sectona Legacy PAM v4.x', version: 'v4.1', industry: 'All Industries', productLine: 'PAM Core', owner: 'Saee H.', status: 'archived' }
-  ]);
+  ].forEach((m) => MasterProposal.create(m));
 
-  await QaEntry.create([
+  [
     {
       question: 'Does Sectona support Just-In-Time (JIT) access?',
       answer: 'Yes. Sectona provides JIT access with multi-level approval workflows and configurable time-bound access windows.',
@@ -108,13 +112,15 @@ async function seed() {
       owner: 'Amey P.',
       status: 'Pending'
     }
-  ]);
+  ].forEach((q) => QaEntry.create(q));
 
   console.log('[seed] done');
   process.exit(0);
 }
 
-seed().catch((err) => {
+try {
+  seed();
+} catch (err) {
   console.error('[seed] failed:', err);
   process.exit(1);
-});
+}

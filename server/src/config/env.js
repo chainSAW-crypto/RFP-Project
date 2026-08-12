@@ -1,8 +1,14 @@
 require('dotenv').config();
+const path = require('path');
 
 module.exports = {
   port: process.env.PORT || 5000,
-  mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/rfp_proposal_automation',
+  // A single SQLite file — no database server to install or run. Relative paths
+  // resolve against server/, so the default lands in server/data/app.db.
+  sqlitePath:
+    process.env.SQLITE_PATH === ':memory:'
+      ? ':memory:'
+      : path.resolve(__dirname, '..', '..', process.env.SQLITE_PATH || 'data/app.db'),
   jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',

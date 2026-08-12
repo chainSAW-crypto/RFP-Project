@@ -7,7 +7,7 @@ reference; older iterations are archived under `archive/old-html-versions/`).
 
 ```
 client/   React (Vite) + React Router + React Query — talks only to the Express API
-server/   Express + Mongoose — owns all CRUD, auth, uploads, conversion and export
+server/   Express + SQLite (node:sqlite) — owns all CRUD, auth, uploads, conversion and export
 ```
 
 The compliance analysis itself runs **outside this app**, in a Power Automate flow in
@@ -17,8 +17,8 @@ and turns its output into a reviewable, exportable proposal.
 
 ## Prerequisites
 
-- Node.js 18+
-- MongoDB running locally (`mongodb://127.0.0.1:27017`) or a connection string to Atlas
+- Node.js 22.5+ (uses the built-in `node:sqlite` module; Node 24 recommended)
+- No database server — data lives in a single SQLite file at `server/data/app.db`
 
 ## Running it
 
@@ -26,7 +26,7 @@ and turns its output into a reviewable, exportable proposal.
 # 1. Backend
 cd server
 npm install          # already done if you're reading this after initial scaffold
-cp .env.example .env # already done — edit MONGO_URI if not using local Mongo
+cp .env.example .env # already done — SQLITE_PATH defaults to data/app.db
 npm run seed         # optional: populates sample proposals/master proposals/QA entries
 npm run dev          # starts on http://localhost:5000
 
@@ -82,6 +82,33 @@ round trip is **performed by the user**, and the app handles both ends of it:
 
 All wizard progress lives on the server (`job.state` + `handoffConfirmedAt`), so
 closing the browser mid-handoff and reopening from the dashboard resumes in place.
+
+### Verifying it works
+
+```bash
+cd server && npm run verify
+```
+
+Boots the real Express app on an ephemeral port against an in-memory database and
+drives the whole pipeline over HTTP — ~60 assertions covering the confidence
+conversion, the lenient paste repairs, the body-size limit, concurrent edits, merge
+semantics and both exports. Touches neither `app.db` nor OneDrive.
+
+## Data storage
+
+SQLite via Node's built-in `node:sqlite` — no native module to compile and no
+database server to run. **`server/src/config/db.js` is the only file that touches the
+driver**, so moving to `better-sqlite3` (for an older Node) means changing the import
+and the constructor there and nothing else.
+
+Sections live in their own table rather than embedded in the proposal. That is what
+makes the review table cheap and correct: editing one cell is a single-row `UPDATE`,
+so two people editing different rows cannot overwrite each other, and the flag queue
+is a `JOIN` rather than a scan of every proposal. An explicit `position` column
+preserves the flow's row order across merges and deletes.
+
+Records are serialised with `_id` (not `id`) and dates as ISO strings, which is
+exactly what the API returned before — the frontend needed no changes.
 
 ## Key seams to know about
 

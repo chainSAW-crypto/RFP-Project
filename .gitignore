@@ -11,6 +11,12 @@ node_modules/
 server/uploads/*
 !server/uploads/.gitkeep
 
+# The SQLite database is runtime data (-wal/-shm are its journal files)
+server/data/
+*.db
+*.db-wal
+*.db-shm
+
 # Build output
 dist/
 dist-ssr/

@@ -1,20 +1,9 @@
 const MasterProposal = require('../models/MasterProposal');
+const { transaction } = require('../config/db');
 
 async function list(req, res, next) {
   try {
-    const { q } = req.query;
-    const filter = q
-      ? {
-          $or: [
-            { name: new RegExp(q, 'i') },
-            { industry: new RegExp(q, 'i') },
-            { productLine: new RegExp(q, 'i') },
-            { owner: new RegExp(q, 'i') }
-          ]
-        }
-      : {};
-    const items = await MasterProposal.find(filter).sort({ createdAt: -1 });
-    res.json(items);
+    res.json(MasterProposal.list({ q: req.query.q }));
   } catch (err) {
     next(err);
   }
@@ -25,9 +14,10 @@ async function create(req, res, next) {
     const { name, isDefault } = req.body;
     if (!name) return res.status(400).json({ message: 'Proposal name is required' });
 
-    if (isDefault) await MasterProposal.updateMany({}, { isDefault: false });
-
-    const item = await MasterProposal.create(req.body);
+    const item = transaction(() => {
+      if (isDefault) MasterProposal.clearDefaults();
+      return MasterProposal.create(req.body);
+    });
     res.status(201).json(item);
   } catch (err) {
     next(err);
@@ -36,8 +26,10 @@ async function create(req, res, next) {
 
 async function update(req, res, next) {
   try {
-    if (req.body.isDefault) await MasterProposal.updateMany({}, { isDefault: false });
-    const item = await MasterProposal.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const item = transaction(() => {
+      if (req.body.isDefault) MasterProposal.clearDefaults();
+      return MasterProposal.update(req.params.id, req.body);
+    });
     if (!item) return res.status(404).json({ message: 'Master proposal not found' });
     res.json(item);
   } catch (err) {
@@ -47,12 +39,7 @@ async function update(req, res, next) {
 
 async function setDefault(req, res, next) {
   try {
-    await MasterProposal.updateMany({}, { isDefault: false });
-    const item = await MasterProposal.findByIdAndUpdate(
-      req.params.id,
-      { isDefault: true },
-      { new: true }
-    );
+    const item = MasterProposal.setDefault(req.params.id);
     if (!item) return res.status(404).json({ message: 'Master proposal not found' });
     res.json(item);
   } catch (err) {
@@ -62,14 +49,12 @@ async function setDefault(req, res, next) {
 
 async function archive(req, res, next) {
   try {
-    const item = await MasterProposal.findById(req.params.id);
-    if (!item) return res.status(404).json({ message: 'Master proposal not found' });
-    if (item.isDefault) {
+    const existing = MasterProposal.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Master proposal not found' });
+    if (existing.isDefault) {
       return res.status(400).json({ message: 'Cannot archive the default template — set another first' });
     }
-    item.status = 'archived';
-    await item.save();
-    res.json(item);
+    res.json(MasterProposal.update(req.params.id, { status: 'archived' }));
   } catch (err) {
     next(err);
   }
@@ -77,11 +62,7 @@ async function archive(req, res, next) {
 
 async function restore(req, res, next) {
   try {
-    const item = await MasterProposal.findByIdAndUpdate(
-      req.params.id,
-      { status: 'active' },
-      { new: true }
-    );
+    const item = MasterProposal.update(req.params.id, { status: 'active' });
     if (!item) return res.status(404).json({ message: 'Master proposal not found' });
     res.json(item);
   } catch (err) {

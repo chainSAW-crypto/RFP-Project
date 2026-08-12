@@ -2,8 +2,9 @@ const Proposal = require('../models/Proposal');
 const { buildProposalDocx } = require('../services/docxExport.service');
 const { buildProposalXlsx } = require('../services/xlsxExport.service');
 const { parseFlowJson, normalizeRows } = require('../services/flowResultParser.service');
-const { recomputeRollups } = require('../services/proposalRollup.service');
+const { computeRollups } = require('../services/proposalRollup.service');
 const { safeFilename } = require('../utils/filename');
+const { transaction } = require('../config/db');
 const {
   COMPLIANCE_STATUSES,
   REVIEW_FLAGS,
@@ -11,14 +12,17 @@ const {
   SECTION_STATUS_BY_FLAG
 } = require('../constants/compliance');
 
+/** Recomputes the proposal-level summary from its sections and persists it. */
+function refreshRollups(proposalId) {
+  const proposal = Proposal.findById(proposalId);
+  if (!proposal) return null;
+  const rollups = computeRollups(proposal);
+  return Object.keys(rollups).length ? Proposal.update(proposalId, rollups) : proposal;
+}
+
 async function listProposals(req, res, next) {
   try {
-    const { q } = req.query;
-    const filter = q
-      ? { $or: [{ title: new RegExp(q, 'i') }, { org: new RegExp(q, 'i') }] }
-      : {};
-    const proposals = await Proposal.find(filter).sort({ createdAt: -1 });
-    res.json(proposals);
+    res.json(Proposal.list({ q: req.query.q }));
   } catch (err) {
     next(err);
   }
@@ -26,7 +30,7 @@ async function listProposals(req, res, next) {
 
 async function getProposal(req, res, next) {
   try {
-    const proposal = await Proposal.findById(req.params.id);
+    const proposal = Proposal.findById(req.params.id);
     if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
     res.json(proposal);
   } catch (err) {
@@ -41,20 +45,16 @@ async function getProposal(req, res, next) {
  */
 async function confirmHandoff(req, res, next) {
   try {
-    const proposal = await Proposal.findByIdAndUpdate(
-      req.params.id,
-      {
-        stage: 'awaiting_results',
-        status: 'Awaiting Results',
-        handoffConfirmedAt: new Date(),
-        job: {
-          state: 'awaiting_results',
-          progress: 60,
-          message: 'Waiting for the flow to produce the result JSON…'
-        }
-      },
-      { new: true }
-    );
+    const proposal = Proposal.update(req.params.id, {
+      stage: 'awaiting_results',
+      status: 'Awaiting Results',
+      handoffConfirmedAt: new Date(),
+      job: {
+        state: 'awaiting_results',
+        progress: 60,
+        message: 'Waiting for the flow to produce the result JSON…'
+      }
+    });
     if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
     res.json(proposal);
   } catch (err) {
@@ -72,22 +72,26 @@ async function confirmHandoff(req, res, next) {
  */
 async function importFlowResults(req, res, next) {
   try {
-    const proposal = await Proposal.findById(req.params.id);
-    if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
+    const { id } = req.params;
+    const existing = Proposal.findById(id);
+    if (!existing) return res.status(404).json({ message: 'Proposal not found' });
 
     const { json, rows } = req.body;
     const rawRows = Array.isArray(rows) ? rows : parseFlowJson(json);
     const { sections, warnings, skipped } = normalizeRows(rawRows, {
-      rfpFileName: proposal.rfpFileName
+      rfpFileName: existing.rfpFileName
     });
 
-    proposal.sections = sections;
-    proposal.resultsImportedAt = new Date();
-    proposal.importedRowCount = sections.length;
-    proposal.reviewer = 'Unassigned';
-    proposal.job = { state: 'done', progress: 100, message: 'Results imported — ready for review.' };
-    recomputeRollups(proposal);
-    await proposal.save();
+    const proposal = transaction(() => {
+      Proposal.replaceSections(id, sections);
+      Proposal.update(id, {
+        resultsImportedAt: new Date(),
+        importedRowCount: sections.length,
+        reviewer: 'Unassigned',
+        job: { state: 'done', progress: 100, message: 'Results imported — ready for review.' }
+      });
+      return refreshRollups(id);
+    });
 
     res.json({ proposal, imported: sections.length, skipped, warnings });
   } catch (err) {
@@ -110,9 +114,9 @@ const EDITABLE_SECTION_FIELDS = [
 ];
 
 /**
- * Validates and collects the patchable fields. Enum members are checked here
- * rather than left to mongoose because a positional $set bypasses subdocument
- * validators — and because a 400 naming the valid values beats a 500.
+ * Validates and collects the patchable fields. Enum members are checked here so
+ * the client gets a 400 naming the valid values rather than a CHECK-constraint
+ * failure surfacing as a 500.
  */
 function collectSectionUpdates(body) {
   const updates = {};
@@ -154,9 +158,8 @@ function collectSectionUpdates(body) {
 }
 
 /**
- * Patches one section. Uses a positional $set rather than load-mutate-save so
- * that concurrent edits to *different* rows can't clobber each other — the
- * review table autosaves per cell, so that race is otherwise routine.
+ * Patches one section. A single-row UPDATE, so concurrent edits to different
+ * rows in the review table can't overwrite one another.
  */
 async function updateSection(req, res, next) {
   try {
@@ -167,22 +170,11 @@ async function updateSection(req, res, next) {
     updates.reviewedBy = req.user?.name || 'Reviewer';
     updates.reviewedAt = new Date();
 
-    const $set = {};
-    Object.entries(updates).forEach(([key, value]) => {
-      $set[`sections.$[el].${key}`] = value;
+    const proposal = transaction(() => {
+      if (!Proposal.updateSection(id, sectionId, updates)) return null;
+      return refreshRollups(id);
     });
-
-    const proposal = await Proposal.findOneAndUpdate(
-      { _id: id, 'sections._id': sectionId },
-      { $set },
-      { arrayFilters: [{ 'el._id': sectionId }], new: true }
-    );
     if (!proposal) return res.status(404).json({ message: 'Proposal or section not found' });
-
-    // Second write, but it only touches the rollup scalars (mongoose saves a
-    // delta of modified paths), so it can't undo a concurrent section edit.
-    recomputeRollups(proposal);
-    await proposal.save();
 
     res.json(proposal);
   } catch (err) {
@@ -193,13 +185,13 @@ async function updateSection(req, res, next) {
 async function deleteSection(req, res, next) {
   try {
     const { id, sectionId } = req.params;
-    const proposal = await Proposal.findById(id);
-    if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
-    if (!proposal.sections.id(sectionId)) return res.status(404).json({ message: 'Section not found' });
+    if (!Proposal.exists(id)) return res.status(404).json({ message: 'Proposal not found' });
 
-    proposal.sections.pull(sectionId);
-    recomputeRollups(proposal);
-    await proposal.save();
+    const proposal = transaction(() => {
+      if (!Proposal.deleteSections(id, [sectionId])) return null;
+      return refreshRollups(id);
+    });
+    if (!proposal) return res.status(404).json({ message: 'Section not found' });
 
     res.json(proposal);
   } catch (err) {
@@ -213,13 +205,12 @@ async function bulkDeleteSections(req, res, next) {
     if (!Array.isArray(sectionIds) || !sectionIds.length) {
       return res.status(400).json({ message: 'Select at least one row to delete' });
     }
+    if (!Proposal.exists(req.params.id)) return res.status(404).json({ message: 'Proposal not found' });
 
-    const proposal = await Proposal.findById(req.params.id);
-    if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
-
-    sectionIds.forEach((sid) => proposal.sections.pull(sid));
-    recomputeRollups(proposal);
-    await proposal.save();
+    const proposal = transaction(() => {
+      Proposal.deleteSections(req.params.id, sectionIds);
+      return refreshRollups(req.params.id);
+    });
 
     res.json(proposal);
   } catch (err) {
@@ -236,60 +227,53 @@ const joinNonEmpty = (values, separator = '\n\n') =>
  * lands on 'Needs Decision' so a human rules on the combined requirement. Every
  * field stays a normal section field, so the row remains inline-editable.
  */
+function buildMergedSection(sources) {
+  const sourceClauseIds = sources.map((s) => s.clauseId).filter(Boolean);
+  let clauseId = sourceClauseIds.join(', ');
+  if (clauseId.length > 80) {
+    clauseId = `${sourceClauseIds.slice(0, 3).join(', ')}, +${sourceClauseIds.length - 3} more`;
+  }
+
+  return {
+    clauseId: clauseId || '—',
+    title: joinNonEmpty(sources.map((s) => s.title)),
+    rfpReq: joinNonEmpty(sources.map((s) => s.rfpReq)),
+    content: joinNonEmpty(sources.map((s) => s.content)),
+    // Most conservative of the sources; advisory only, the user decides.
+    confidence: Math.min(...sources.map((s) => s.confidence || 0)),
+    complianceStatus: 'Needs Decision',
+    reviewFlag: 'Must Review',
+    response: RESPONSE_BY_COMPLIANCE['Needs Decision'],
+    status: SECTION_STATUS_BY_FLAG['Must Review'],
+    isMerged: true,
+    mergedFrom: sourceClauseIds,
+    source: 'Merged',
+    sourceDoc: sources[0].sourceDoc,
+    sourceUrl: sources[0].sourceUrl
+  };
+}
+
 async function mergeSections(req, res, next) {
   try {
     const { sectionIds } = req.body;
     if (!Array.isArray(sectionIds) || sectionIds.length < 2) {
       return res.status(400).json({ message: 'Select at least two rows to merge' });
     }
+    if (!Proposal.exists(req.params.id)) return res.status(404).json({ message: 'Proposal not found' });
 
-    const proposal = await Proposal.findById(req.params.id);
-    if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
-
-    const wanted = new Set(sectionIds.map(String));
-    // Document order, not the order they were clicked, so output is deterministic.
-    const indices = [];
-    proposal.sections.forEach((s, i) => {
-      if (wanted.has(String(s._id))) indices.push(i);
+    const result = transaction(() => {
+      const mergedSectionId = Proposal.mergeSections(req.params.id, sectionIds, buildMergedSection);
+      if (!mergedSectionId) return null;
+      return { mergedSectionId, proposal: refreshRollups(req.params.id) };
     });
 
-    if (indices.length !== wanted.size) {
+    if (!result) {
       return res
         .status(400)
         .json({ message: 'One or more selected rows no longer exist — refresh and try again' });
     }
 
-    const sources = indices.map((i) => proposal.sections[i]);
-    const insertIndex = indices[0];
-    const sourceClauseIds = sources.map((s) => s.clauseId).filter(Boolean);
-
-    let clauseId = sourceClauseIds.join(', ');
-    if (clauseId.length > 80) clauseId = `${sourceClauseIds.slice(0, 3).join(', ')}, +${sourceClauseIds.length - 3} more`;
-
-    const merged = {
-      clauseId: clauseId || '—',
-      title: joinNonEmpty(sources.map((s) => s.title)),
-      rfpReq: joinNonEmpty(sources.map((s) => s.rfpReq)),
-      content: joinNonEmpty(sources.map((s) => s.content)),
-      // Most conservative of the sources; advisory only, the user decides.
-      confidence: Math.min(...sources.map((s) => s.confidence || 0)),
-      complianceStatus: 'Needs Decision',
-      reviewFlag: 'Must Review',
-      response: RESPONSE_BY_COMPLIANCE['Needs Decision'],
-      status: SECTION_STATUS_BY_FLAG['Must Review'],
-      isMerged: true,
-      mergedFrom: sourceClauseIds,
-      source: 'Merged',
-      sourceDoc: sources[0].sourceDoc,
-      sourceUrl: sources[0].sourceUrl
-    };
-
-    sectionIds.forEach((sid) => proposal.sections.pull(sid));
-    proposal.sections.splice(Math.min(insertIndex, proposal.sections.length), 0, merged);
-    recomputeRollups(proposal);
-    await proposal.save();
-
-    res.json({ proposal, mergedSectionId: proposal.sections[insertIndex]._id });
+    res.json(result);
   } catch (err) {
     next(err);
   }
@@ -297,11 +281,7 @@ async function mergeSections(req, res, next) {
 
 async function submitForApproval(req, res, next) {
   try {
-    const proposal = await Proposal.findByIdAndUpdate(
-      req.params.id,
-      { status: 'In Review' },
-      { new: true }
-    );
+    const proposal = Proposal.update(req.params.id, { status: 'In Review' });
     if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
     res.json(proposal);
   } catch (err) {
@@ -311,11 +291,7 @@ async function submitForApproval(req, res, next) {
 
 async function finalizeProposal(req, res, next) {
   try {
-    const proposal = await Proposal.findByIdAndUpdate(
-      req.params.id,
-      { status: 'Finalised', stage: 'finalised' },
-      { new: true }
-    );
+    const proposal = Proposal.update(req.params.id, { status: 'Finalised', stage: 'finalised' });
     if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
     res.json(proposal);
   } catch (err) {
@@ -324,32 +300,10 @@ async function finalizeProposal(req, res, next) {
 }
 
 // Flag queue is derived from sections across all proposals, not a separate
-// collection — mirrors how the prototype treats flagged items. A section is
-// flagged exactly when its reviewFlag is 'Must Review'.
+// collection. A section is flagged exactly when its reviewFlag is 'Must Review'.
 async function listFlags(req, res, next) {
   try {
-    const proposals = await Proposal.find({ 'sections.status': 'flagged' });
-    const flags = [];
-    proposals.forEach((p) => {
-      p.sections
-        .filter((s) => s.status === 'flagged')
-        .forEach((s) => {
-          flags.push({
-            proposalId: p._id,
-            proposalTitle: p.title,
-            org: p.org,
-            sectionId: s._id,
-            clauseId: s.clauseId,
-            title: s.title,
-            rfpReq: s.rfpReq,
-            content: s.content,
-            complianceStatus: s.complianceStatus,
-            reviewFlag: s.reviewFlag,
-            confidence: s.confidence
-          });
-        });
-    });
-    res.json(flags);
+    res.json(Proposal.listFlagged());
   } catch (err) {
     next(err);
   }
@@ -357,7 +311,7 @@ async function listFlags(req, res, next) {
 
 async function exportProposal(req, res, next) {
   try {
-    const proposal = await Proposal.findById(req.params.id);
+    const proposal = Proposal.findById(req.params.id);
     if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
 
     const buffer = await buildProposalDocx(proposal);
@@ -378,7 +332,7 @@ async function exportProposal(req, res, next) {
  */
 async function exportProposalXlsx(req, res, next) {
   try {
-    const proposal = await Proposal.findById(req.params.id);
+    const proposal = Proposal.findById(req.params.id);
     if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
 
     const buffer = await buildProposalXlsx(proposal);

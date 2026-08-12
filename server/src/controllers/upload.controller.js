@@ -37,7 +37,7 @@ async function uploadRfp(req, res, next) {
       handoffConversionWarning = warning;
     }
 
-    const proposal = await Proposal.create({
+    const proposal = Proposal.create({
       title: title || `${org} — RFP Response`,
       org,
       deadline: deadline ? new Date(deadline) : undefined,

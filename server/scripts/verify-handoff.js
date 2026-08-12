@@ -3,23 +3,21 @@
  *
  *   npm run verify
  *
- * Boots the real Express app on an ephemeral port against a THROWAWAY database
- * (…_verify, dropped on exit) and drives it over HTTP, so routes, middleware and
- * validation are all exercised for real. Requires MongoDB to be running; needs
- * no OneDrive or Power Automate access.
+ * Boots the real Express app on an ephemeral port against a throwaway in-memory
+ * database and drives it over HTTP, so routes, middleware and validation are all
+ * exercised for real. Touches neither your app.db nor OneDrive/Power Automate,
+ * and needs nothing running.
  */
+// In-memory database — set before config/env is first required.
+process.env.SQLITE_PATH = ':memory:';
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
-const mongoose = require('mongoose');
 
 const ROOT = path.join(__dirname, '..');
 const PROJECT = path.join(ROOT, '..');
 const FIXTURE = path.join(ROOT, 'src/fixtures/sampleFlowResult.json');
 const XLSX = path.join(PROJECT, 'Sample Data/Sample Data/Sectona Specs/SectonaSpecs.xlsx');
-
-const BASE_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/rfp_proposal_automation';
-const TEST_URI = `${BASE_URI.split('?')[0].replace(/\/[^/]*$/, '')}/rfp_handoff_verify`;
 
 let pass = 0;
 let fail = 0;
@@ -41,8 +39,8 @@ function section(title) {
 }
 
 async function main() {
-  await mongoose.connect(TEST_URI, { serverSelectionTimeoutMS: 4000 });
-  await mongoose.connection.dropDatabase();
+  const connectDB = require('../src/config/db');
+  connectDB();
 
   const app = require('../src/app');
   const server = await new Promise((resolve) => {
@@ -256,8 +254,7 @@ async function main() {
 
   // ------------------------------------------------------------------- done ---
   await new Promise((r) => server.close(r));
-  await mongoose.connection.dropDatabase();
-  await mongoose.disconnect();
+  require('../src/config/db').closeDB();
 
   console.log(`\n${'='.repeat(52)}`);
   console.log(`${pass} passed, ${fail} failed`);
@@ -269,11 +266,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  if (/ECONNREFUSED|serverSelectionTimeout/i.test(err.message)) {
-    console.error('\nCould not reach MongoDB — start it first, then re-run `npm run verify`.');
-    console.error(`Tried: ${TEST_URI}\n`);
-  } else {
-    console.error('\nVerification crashed:', err);
-  }
+  console.error('\nVerification crashed:', err);
   process.exit(1);
 });

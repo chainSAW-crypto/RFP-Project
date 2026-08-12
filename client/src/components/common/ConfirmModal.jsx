@@ -12,7 +12,10 @@ export default function ConfirmModal({
   confirmClass = 'btn-danger',
   busy = false,
   onConfirm,
-  onCancel
+  onCancel,
+  // Optional third button for the "don't just warn me, help me fix it" case —
+  // e.g. jumping straight to the rows the warning is about.
+  extraAction = null
 }) {
   return (
     <div className="modal-overlay open" onClick={(e) => e.target === e.currentTarget && onCancel()}>
@@ -30,9 +33,16 @@ export default function ConfirmModal({
           <button className="btn" onClick={onCancel} disabled={busy}>
             Cancel
           </button>
-          <button className={`btn ${confirmClass}`} onClick={onConfirm} disabled={busy}>
-            {busy ? 'Working…' : confirmLabel}
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {extraAction && (
+              <button className="btn btn-primary" onClick={extraAction.onClick} disabled={busy}>
+                {extraAction.label}
+              </button>
+            )}
+            <button className={`btn ${confirmClass}`} onClick={onConfirm} disabled={busy}>
+              {busy ? 'Working…' : confirmLabel}
+            </button>
+          </div>
         </div>
       </div>
     </div>

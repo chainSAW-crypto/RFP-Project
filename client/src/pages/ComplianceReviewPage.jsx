@@ -17,6 +17,9 @@ import MergeConfirmModal from '../components/compliance/MergeConfirmModal';
 import ConfirmModal from '../components/common/ConfirmModal';
 import { useToast } from '../context/ToastContext';
 
+// Pseudo-filter: unresolved rows, whichever way they're unresolved.
+const ATTENTION_FILTER = '__attention';
+
 export default function ComplianceReviewPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
@@ -99,10 +102,17 @@ export default function ComplianceReviewPage() {
 
   const sections = useMemo(() => proposal?.sections || [], [proposal]);
 
+  /** A row is unresolved if it's flagged Must Review or still awaiting a merge decision. */
+  const needsAttention = (s) => s.reviewFlag === 'Must Review' || s.complianceStatus === 'Needs Decision';
+
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return sections.filter((s) => {
-      if (statusFilter !== 'All' && s.complianceStatus !== statusFilter) return false;
+      if (statusFilter === ATTENTION_FILTER) {
+        if (!needsAttention(s)) return false;
+      } else if (statusFilter !== 'All' && s.complianceStatus !== statusFilter) {
+        return false;
+      }
       if (!q) return true;
       return `${s.clauseId} ${s.title} ${s.content}`.toLowerCase().includes(q);
     });
@@ -112,11 +122,14 @@ export default function ComplianceReviewPage() {
     const byStatus = {};
     COMPLIANCE_STATUSES.forEach((s) => (byStatus[s] = 0));
     let mustReview = 0;
+    let attention = 0;
     sections.forEach((s) => {
       byStatus[s.complianceStatus] = (byStatus[s.complianceStatus] || 0) + 1;
       if (s.reviewFlag === 'Must Review') mustReview += 1;
+      // Counted per row, not per condition — a merged row is usually both.
+      if (needsAttention(s)) attention += 1;
     });
-    return { byStatus, mustReview, pendingDecision: byStatus['Needs Decision'] || 0 };
+    return { byStatus, mustReview, attention, pendingDecision: byStatus['Needs Decision'] || 0 };
   }, [sections]);
 
   const selectedSections = useMemo(
@@ -134,13 +147,30 @@ export default function ComplianceReviewPage() {
     });
   };
 
-  function exportXlsx() {
-    if (counts.pendingDecision > 0) {
-      setDialog({ type: 'exportWarn' });
-      return;
-    }
+  function doExport() {
     window.open(exportProposalXlsxUrl(id), '_blank');
     showToast('Exporting compliance sheet as .xlsx…');
+  }
+
+  /**
+   * Export and finalise both stop if anything is still unresolved. These are
+   * the two points where work leaves the building, so an unreviewed row going
+   * out to the client is exactly what a warning is for.
+   */
+  function guard(action) {
+    if (counts.attention > 0) {
+      setDialog({ type: 'attentionWarn', action });
+      return;
+    }
+    if (action === 'export') doExport();
+    else finaliseMutation.mutate();
+  }
+
+  /** Shows the user the rows the warning is about, rather than just blocking. */
+  function reviewOutstanding() {
+    setStatusFilter(ATTENTION_FILTER);
+    setSearch('');
+    setDialog(null);
   }
 
   if (isLoading) {
@@ -186,13 +216,13 @@ export default function ComplianceReviewPage() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn-export btn-sm" onClick={exportXlsx}>
+          <button className="btn btn-export btn-sm" onClick={() => guard('export')}>
             <Download size={12} />
             Export .xlsx
           </button>
           <button
             className="btn btn-success btn-sm"
-            onClick={() => setDialog({ type: 'finalise' })}
+            onClick={() => guard('finalise')}
             disabled={proposal.stage === 'finalised'}
           >
             <CheckCircle2 size={12} />
@@ -211,6 +241,19 @@ export default function ComplianceReviewPage() {
         >
           All {sections.length}
         </button>
+        {counts.attention > 0 && (
+          <button
+            className={`chip-filter${statusFilter === ATTENTION_FILTER ? ' ac' : ''}`}
+            style={
+              statusFilter === ATTENTION_FILTER
+                ? undefined
+                : { borderColor: '#F2C070', color: 'var(--amber-txt)', background: 'var(--amber-bg)' }
+            }
+            onClick={() => setStatusFilter(ATTENTION_FILTER)}
+          >
+            Needs attention {counts.attention}
+          </button>
+        )}
         {COMPLIANCE_STATUSES.map((s) => (
           <button
             key={s}
@@ -331,40 +374,38 @@ export default function ComplianceReviewPage() {
         />
       )}
 
-      {dialog?.type === 'exportWarn' && (
+      {dialog?.type === 'attentionWarn' && (
         <ConfirmModal
-          title="Some rows still need a decision"
-          confirmLabel="Export anyway"
-          confirmClass="btn-primary"
+          title={`${counts.attention} ${counts.attention === 1 ? 'requirement still needs' : 'requirements still need'} review`}
+          confirmLabel={dialog.action === 'export' ? 'Export anyway' : 'Finalise anyway'}
+          confirmClass={dialog.action === 'export' ? 'btn-export' : 'btn-success'}
+          busy={finaliseMutation.isPending}
+          extraAction={{ label: 'Review them', onClick: reviewOutstanding }}
           onCancel={() => setDialog(null)}
           onConfirm={() => {
             setDialog(null);
-            window.open(exportProposalXlsxUrl(id), '_blank');
+            if (dialog.action === 'export') doExport();
+            else finaliseMutation.mutate();
           }}
         >
-          {counts.pendingDecision} merged {counts.pendingDecision === 1 ? 'row is' : 'rows are'} still marked{' '}
-          <strong>Needs Decision</strong>. They will export with that status.
-        </ConfirmModal>
-      )}
-
-      {dialog?.type === 'finalise' && (
-        <ConfirmModal
-          title="Finalise this proposal?"
-          confirmLabel="Finalise"
-          confirmClass="btn-success"
-          busy={finaliseMutation.isPending}
-          onCancel={() => setDialog(null)}
-          onConfirm={() => finaliseMutation.mutate()}
-        >
-          {counts.pendingDecision > 0 && (
-            <>
-              {counts.pendingDecision} {counts.pendingDecision === 1 ? 'row is' : 'rows are'} still marked{' '}
-              <strong>Needs Decision</strong>.
-              <br />
-              <br />
-            </>
-          )}
-          Marks the proposal as finalised and ready to send.
+          <ul style={{ margin: '0 0 10px 16px' }}>
+            {counts.mustReview > 0 && (
+              <li>
+                <strong>{counts.mustReview}</strong> flagged <strong>Must Review</strong> — the analysis
+                wasn&apos;t confident enough to answer {counts.mustReview === 1 ? 'it' : 'them'}.
+              </li>
+            )}
+            {counts.pendingDecision > 0 && (
+              <li>
+                <strong>{counts.pendingDecision}</strong> merged{' '}
+                {counts.pendingDecision === 1 ? 'row is' : 'rows are'} marked <strong>Needs Decision</strong> —
+                nobody has ruled on the combined requirement yet.
+              </li>
+            )}
+          </ul>
+          {dialog.action === 'export'
+            ? 'They will go into the spreadsheet with those flags, exactly as they are.'
+            : 'Finalising marks this proposal as ready to send with those flags still on it.'}
         </ConfirmModal>
       )}
     </div>

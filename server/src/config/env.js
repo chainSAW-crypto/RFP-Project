@@ -9,14 +9,20 @@ module.exports = {
   // Empty until the Python AI service is deployed. aiClient.js checks this
   // and returns mock data when it's unset, so nothing else has to change later.
   aiServiceUrl: process.env.AI_SERVICE_URL || '',
-  // OneDrive/Power Automate pipeline. oneDrive.service.js checks isGraphConfigured
-  // and processRfp.job.js falls back to the aiClient mock when it's false, same
-  // pattern as aiServiceUrl above.
-  graph: {
-    tenantId: process.env.AZURE_TENANT_ID || '',
-    clientId: process.env.AZURE_CLIENT_ID || '',
-    clientSecret: process.env.AZURE_CLIENT_SECRET || '',
-    inputFolderLink: process.env.ONEDRIVE_INPUT_FOLDER_LINK || '',
-    outputFolderLink: process.env.ONEDRIVE_OUTPUT_FOLDER_LINK || ''
+
+  /**
+   * The manual OneDrive handoff. These are DISPLAY-ONLY links the user clicks to
+   * open OneDrive in their own signed-in browser session — the server never
+   * authenticates against it, which is precisely why this works without the
+   * tenant-wide Azure consent the client declined.
+   *
+   * Served to the client over GET /api/config/handoff rather than VITE_ vars so
+   * that moving a folder doesn't require a frontend rebuild.
+   */
+  handoff: {
+    inputFolderUrl: process.env.ONEDRIVE_INPUT_FOLDER_URL || '',
+    outputFolderUrl: process.env.ONEDRIVE_OUTPUT_FOLDER_URL || '',
+    inputFolderName: process.env.ONEDRIVE_INPUT_FOLDER_NAME || 'RFP Gen',
+    minWaitMinutes: Number(process.env.HANDOFF_MIN_WAIT_MINUTES || 5)
   }
 };

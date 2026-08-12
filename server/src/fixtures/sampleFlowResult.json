@@ -1,0 +1,106 @@
+[
+  {
+    "status": "Compliant",
+    "confidence": 0.93,
+    "review_flag": "None",
+    "reason": "Documentation states a built-in Privileged Threat Analytics engine that profiles privileged sessions, provides risk scoring, dashboards, real-time alerts and session review capabilities, and SIEM integration, demonstrating the solution meets the requirement  ",
+    "requirement_id": "R070",
+    "question": "The solution shall provide Privileged Threat Analytics."
+  },
+  {
+    "status": "Insufficient Evidence",
+    "confidence": 0.25,
+    "review_flag": "Must Review",
+    "reason": "No documentation found stating a manufacturing year; available materials describe Sectona PAM as a software solution and datasheet but do not specify manufacture date relative to 2024  ",
+    "requirement_id": "R052",
+    "question": "The supplied product shall not be manufactured before Year 2024."
+  },
+  {
+    "status": "Insufficient Evidence",
+    "confidence": 0.45,
+    "review_flag": "Must Review",
+    "reason": "No documentation found in the provided files that states the OEM will provide end-to-end architecture, implementation, and management training for the solution.",
+    "requirement_id": "R046",
+    "question": "The bidder shall provide OEM training for understanding the end-to-end architecture and implementation and management of the solution."
+  },
+  {
+    "status": "Compliant",
+    "confidence": 0.92,
+    "review_flag": "None",
+    "reason": "Documentation shows role-based access control, configurable user/server access policies, agent-based enforcement, workflow and Just-In-Time controls and password policies, indicating the bidder can implement access controls and enforce initial policies   ",
+    "requirement_id": "R068",
+    "question": "The bidder shall implement access controls and enforce initial policies."
+  },
+  {
+    "status": "Compliant",
+    "confidence": 0.92,
+    "review_flag": "None",
+    "reason": "Documentation confirms integrated Multi-Factor Authentication with TOTP, SMS, email, mobile soft tokens, RADIUS, FIDO2 and out-of-box integrations with Duo, Okta, Google/Microsoft Authenticator and hardware tokens, showing full MFA support  ",
+    "requirement_id": "R069",
+    "question": "The solution shall provide Multi-Factor Authentication."
+  },
+  {
+    "status": "Compliant",
+    "confidence": 0.92,
+    "review_flag": "None",
+    "reason": "Documentation shows Sectona PAM supports LDAP/Active Directory and IDAM/SCIM integrations, including AD/LDAP authentication, group sync and receiving assign/unassign requests from IDAM systems  ",
+    "requirement_id": "R077",
+    "question": "The proposed IAM/PAM solution shall integrate with IDAM and LDAP."
+  },
+  {
+    "status": "Insufficient Evidence",
+    "confidence": 0.35,
+    "review_flag": "Must Review",
+    "reason": "No explicit evidence in the provided documents that the bidder will produce a detailed project plan including timelines, responsibilities and milestones; relevant implementation or project-management plan not found.",
+    "requirement_id": "R061",
+    "question": "The bidder shall develop a detailed project plan outlining timelines, responsibilities and milestones."
+  },
+  {
+    "status": "Partially Compliant",
+    "confidence": 0.72,
+    "review_flag": "Review Recommended",
+    "reason": "Documentation documents RADIUS, REST APIs, syslog and network-device/SNMP support (possible integration paths to NAC) but contains no explicit claim of direct Network Access Control solution integration  ",
+    "requirement_id": "R075",
+    "question": "The proposed IAM/PAM solution shall integrate with the Network Access Control solution."
+  },
+  {
+    "status": "Compliant",
+    "confidence": 0.95,
+    "review_flag": "None",
+    "reason": "Documentation explicitly states the PAM generates syslogs, supports forwarding events to leading SIEMs (ArcSight, QRadar, Splunk, AlienVault, RSA) and supports Syslog and CEF formats, confirming SIEM integration capability  ",
+    "requirement_id": "R074",
+    "question": "The proposed IAM/PAM solution shall integrate with the existing SIEM solution."
+  },
+  {
+    "status": "Compliant",
+    "confidence": 0.92,
+    "review_flag": "None",
+    "reason": "Documentation shows Sectona PAM is a full on-prem software with built-in HA and DR, supports DR vaults on-prem, satellite 'Break-Glass' vault, and multi-site active-active/active-passive deployments suitable for customer DC and DR deployment  ",
+    "requirement_id": "R098",
+    "question": "The solution shall support deployment on-premises in the customer's DC and DR."
+  },
+  {
+    "status": "Compliant",
+    "confidence": 0.95,
+    "review_flag": "None",
+    "reason": "Docs show complete session recording (video, keystroke, command logs), live monitoring with remote termination, searchable metadata and tamper-proof encrypted storage for privileged sessions  ",
+    "requirement_id": "R079",
+    "question": "The solution shall enable session recording and monitoring for privileged access sessions."
+  },
+  {
+    "status": "Compliant",
+    "confidence": 0.92,
+    "review_flag": "None",
+    "reason": "Docs show auto-onboarding, connector and AD/Azure/LDAP/HRMS integration plus AD sync and provisioning/reconciliation capabilities to synchronize user accounts into the IAM/PAM system  ",
+    "requirement_id": "R062",
+    "question": "The bidder shall ensure synchronization of user accounts AP to the IAM/PAM system."
+  },
+  {
+    "status": "Compliant",
+    "confidence": 0.92,
+    "review_flag": "None",
+    "reason": "Documentation explicitly describes auto-onboarding, provisioning and de-provisioning of users to applications and infrastructure, configurable provisioning/de-provisioning workflows, and AD/SCIM integration, demonstrating support for user onboarding and deboarding.   ",
+    "requirement_id": "R067",
+    "question": "The bidder shall support user onboarding and deboarding."
+  }
+]

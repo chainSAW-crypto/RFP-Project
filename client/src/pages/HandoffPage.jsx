@@ -47,7 +47,6 @@ export default function HandoffPage() {
   const queryClient = useQueryClient();
 
   const [now, setNow] = useState(() => Date.now());
-  const [pasting, setPasting] = useState(false);
   const [importError, setImportError] = useState('');
   const [converting, setConverting] = useState(false);
   const convertInputRef = useRef(null);
@@ -259,7 +258,11 @@ export default function HandoffPage() {
 
           {/* Check it's the right document before it goes anywhere — collapsed
               once sent, since by then it's a record rather than a decision. */}
+          {/* Keyed on `sent` so it actually re-collapses once the document is
+              out — defaultOpen is read on mount only, and by then attention
+              belongs on the results lane below. */}
           <DocumentPreview
+            key={sent ? 'sent' : 'unsent'}
             url={rfpFileUrl(proposal)}
             filename={proposal.handoffFileName || proposal.rfpFileName}
             defaultOpen={!sent}
@@ -323,26 +326,11 @@ export default function HandoffPage() {
             )
           }
           actions={
-            imported ? (
+            imported && (
               <button className="btn btn-primary btn-sm" onClick={() => navigate(`/proposals/${id}/compliance`)}>
                 Open compliance review
                 <ArrowRight size={12} />
               </button>
-            ) : (
-              sent &&
-              !pasting && (
-                <>
-                  <button className="btn btn-primary btn-sm" onClick={() => setPasting(true)}>
-                    Paste results
-                  </button>
-                  {config?.outputFolderUrl && (
-                    <button className="btn btn-sm" onClick={() => window.open(config.outputFolderUrl, '_blank')}>
-                      <ExternalLink size={12} />
-                      Open results folder
-                    </button>
-                  )}
-                </>
-              )
             )
           }
         >
@@ -363,17 +351,16 @@ export default function HandoffPage() {
             </>
           )}
 
-          {pasting && !imported && (
+          {/* Always available once the document is out — handing over the
+              results is the only thing left to do, so it shouldn't be behind
+              a button. */}
+          {sent && !imported && (
             <PasteResultsPanel
               pending={importMutation.isPending}
               error={importError}
               outputFolderUrl={config?.outputFolderUrl}
               expectedFileName={expectedResultName}
               onImport={(json) => importMutation.mutate(json)}
-              onCancel={() => {
-                setPasting(false);
-                setImportError('');
-              }}
             />
           )}
         </PipelineLane>

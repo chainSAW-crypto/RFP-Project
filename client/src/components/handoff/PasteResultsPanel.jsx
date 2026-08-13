@@ -48,7 +48,6 @@ export default function PasteResultsPanel({
   onImport,
   pending,
   error,
-  onCancel,
   outputFolderUrl,
   expectedFileName
 }) {
@@ -245,9 +244,6 @@ export default function PasteResultsPanel({
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 9, flexWrap: 'wrap' }}>
         <button className="btn btn-primary btn-sm" disabled={pending || !text.trim()} onClick={() => onImport(text)}>
           {pending ? 'Importing…' : 'Import results'}
-        </button>
-        <button className="btn btn-sm" onClick={onCancel}>
-          Cancel
         </button>
         {check && (
           <span

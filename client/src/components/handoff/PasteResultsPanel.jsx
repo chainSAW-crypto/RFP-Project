@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardPaste, AlertTriangle, FileJson, Upload, X } from 'lucide-react';
+import { ClipboardPaste, AlertTriangle, FileJson, Upload, X, ExternalLink, FolderOpen } from 'lucide-react';
 
 /**
  * Mirrors the lenient repairs the server applies, purely so the row count and
@@ -44,13 +44,31 @@ function precheck(text) {
  * the same error surface apply either way — the file route just saves opening
  * the file to copy out of it.
  */
-export default function PasteResultsPanel({ onImport, pending, error, onCancel }) {
+export default function PasteResultsPanel({
+  onImport,
+  pending,
+  error,
+  onCancel,
+  outputFolderUrl,
+  expectedFileName
+}) {
   const [text, setText] = useState('');
   const [debounced, setDebounced] = useState('');
   const [fileName, setFileName] = useState('');
   const [fileError, setFileError] = useState('');
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef(null);
+
+  /**
+   * The result file is named after the document that produced it, so a
+   * mismatch usually means another proposal's results. Advisory only —
+   * naming can vary and being wrong here shouldn't block an import.
+   */
+  const nameMismatch = useMemo(() => {
+    if (!fileName || !expectedFileName) return false;
+    const base = (n) => n.replace(/\.[^.]+$/, '').toLowerCase();
+    return base(fileName) !== base(expectedFileName);
+  }, [fileName, expectedFileName]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(text), 300);
@@ -119,6 +137,44 @@ export default function PasteResultsPanel({ onImport, pending, error, onCancel }
         </div>
       )}
 
+      {/* Where the file is and what it's called — the panel is useless without
+          this, and it used to disappear the moment the panel opened. */}
+      <div className="callout" style={{ marginBottom: 10, alignItems: 'flex-start' }}>
+        <FolderOpen size={15} />
+        <div style={{ flex: 1 }}>
+          <div>
+            Your results are in the shared output folder. Look for the file named after your document
+            {expectedFileName && (
+              <>
+                {' '}— <code>{expectedFileName}</code>
+              </>
+            )}
+            , then drop it below or paste its contents.
+          </div>
+          {outputFolderUrl && (
+            <button
+              className="btn btn-sm"
+              style={{ marginTop: 9 }}
+              onClick={() => window.open(outputFolderUrl, '_blank')}
+            >
+              <ExternalLink size={12} />
+              Open results folder
+            </button>
+          )}
+        </div>
+      </div>
+
+      {nameMismatch && (
+        <div className="callout warn" style={{ marginBottom: 10 }}>
+          <AlertTriangle size={15} />
+          <div>
+            You picked <strong>{fileName}</strong>, but this proposal&apos;s document is{' '}
+            <strong>{expectedFileName}</strong>. Check it&apos;s the right results file before importing —
+            these are someone else&apos;s requirements if not.
+          </div>
+        </div>
+      )}
+
       <div
         style={{
           border: `1.5px dashed ${dragging ? 'var(--blue)' : 'var(--border2)'}`,
@@ -172,7 +228,7 @@ export default function PasteResultsPanel({ onImport, pending, error, onCancel }
       </div>
 
       <div style={{ fontSize: 11, color: 'var(--txt2)', marginBottom: 7 }}>
-        …or paste the contents of the newest <code>.json</code> in the results folder:
+        …or paste the file&apos;s contents here:
       </div>
 
       <textarea

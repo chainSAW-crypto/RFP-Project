@@ -126,6 +126,10 @@ export default function HandoffPage() {
   const folderName = config?.inputFolderName || 'RFP Gen';
   const wasConverted = /\.xlsx$/i.test(proposal.rfpFileName || '');
 
+  // The flow names its output after the document it processed.
+  const handoffName = proposal.handoffFileName || proposal.rfpFileName || '';
+  const expectedResultName = handoffName ? `${handoffName.replace(/\.[^.]+$/, '')}.json` : '';
+
   const minWaitMs = (config?.minWaitMinutes ?? 5) * 60_000;
   const elapsedMs = sent ? now - new Date(proposal.handoffConfirmedAt).getTime() : 0;
   const pastMinimum = elapsedMs >= minWaitMs;
@@ -363,6 +367,8 @@ export default function HandoffPage() {
             <PasteResultsPanel
               pending={importMutation.isPending}
               error={importError}
+              outputFolderUrl={config?.outputFolderUrl}
+              expectedFileName={expectedResultName}
               onImport={(json) => importMutation.mutate(json)}
               onCancel={() => {
                 setPasting(false);

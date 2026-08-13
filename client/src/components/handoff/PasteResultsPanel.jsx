@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ClipboardPaste, AlertTriangle } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ClipboardPaste, AlertTriangle, FileJson, Upload, X } from 'lucide-react';
 
 /**
  * Mirrors the lenient repairs the server applies, purely so the row count and
@@ -38,9 +38,19 @@ function precheck(text) {
   }
 }
 
+/**
+ * Two ways to hand over the flow's output: drop in the downloaded .json, or
+ * paste its contents. Both land in the same textarea so the same pre-check and
+ * the same error surface apply either way — the file route just saves opening
+ * the file to copy out of it.
+ */
 export default function PasteResultsPanel({ onImport, pending, error, onCancel }) {
   const [text, setText] = useState('');
   const [debounced, setDebounced] = useState('');
+  const [fileName, setFileName] = useState('');
+  const [fileError, setFileError] = useState('');
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(text), 300);
@@ -49,16 +59,51 @@ export default function PasteResultsPanel({ onImport, pending, error, onCancel }
 
   const check = useMemo(() => precheck(debounced), [debounced]);
 
+  async function loadFile(file) {
+    if (!file) return;
+    setFileError('');
+    if (!/\.json$/i.test(file.name)) {
+      setFileError(`"${file.name}" isn't a .json file — pick the result file the analysis produced.`);
+      return;
+    }
+    try {
+      const contents = await file.text();
+      setText(contents);
+      setFileName(file.name);
+    } catch {
+      setFileError('Could not read that file.');
+    }
+  }
+
+  function clearFile() {
+    setFileName('');
+    setFileError('');
+    setText('');
+  }
+
   async function pasteFromClipboard() {
     try {
       setText(await navigator.clipboard.readText());
+      setFileName('');
     } catch {
       // Needs a secure context and permission; the textarea still works.
     }
   }
 
   return (
-    <div style={{ marginTop: 12 }}>
+    <div
+      style={{ marginTop: 12 }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        loadFile(e.dataTransfer.files?.[0]);
+      }}
+    >
       {error && (
         // Long, and quotes a character position — a 2.6s toast is the wrong surface.
         <div className="callout warn" style={{ marginBottom: 10 }}>
@@ -67,25 +112,83 @@ export default function PasteResultsPanel({ onImport, pending, error, onCancel }
         </div>
       )}
 
+      {fileError && (
+        <div className="callout warn" style={{ marginBottom: 10 }}>
+          <AlertTriangle size={15} />
+          <div>{fileError}</div>
+        </div>
+      )}
+
+      <div
+        style={{
+          border: `1.5px dashed ${dragging ? 'var(--blue)' : 'var(--border2)'}`,
+          background: dragging ? 'var(--blue-xl)' : 'var(--bg2)',
+          borderRadius: 'var(--r-sm)',
+          padding: '11px 13px',
+          marginBottom: 10,
+          transition: 'border-color .12s, background .12s'
+        }}
+      >
+        {fileName ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <FileJson size={17} color="var(--green)" />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {fileName}
+              </div>
+              <div style={{ fontSize: 10.5, color: 'var(--txt3)' }}>Loaded — review below and import</div>
+            </div>
+            <button className="btn btn-sm" onClick={clearFile}>
+              <X size={11} />
+              Clear
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
+            <Upload size={16} color="var(--txt3)" />
+            <span style={{ fontSize: 11.5, color: 'var(--txt2)' }}>
+              Drop the result <code>.json</code> here, or
+            </span>
+            <button className="btn btn-sm" onClick={() => fileInputRef.current?.click()}>
+              <FileJson size={12} />
+              Choose file
+            </button>
+            <button className="btn btn-sm" onClick={pasteFromClipboard}>
+              <ClipboardPaste size={12} />
+              Paste from clipboard
+            </button>
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            loadFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+      </div>
+
       <div style={{ fontSize: 11, color: 'var(--txt2)', marginBottom: 7 }}>
-        Open the newest <code>.json</code> in the results folder, select all (Ctrl+A), copy, paste below.
+        …or paste the contents of the newest <code>.json</code> in the results folder:
       </div>
 
       <textarea
         className="paste-area"
         rows={9}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          if (fileName) setFileName('');
+        }}
         placeholder='[ { "requirement_id": "R070", "question": "…", "status": "Compliant", … } ]'
       />
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 9, flexWrap: 'wrap' }}>
         <button className="btn btn-primary btn-sm" disabled={pending || !text.trim()} onClick={() => onImport(text)}>
           {pending ? 'Importing…' : 'Import results'}
-        </button>
-        <button className="btn btn-sm" onClick={pasteFromClipboard}>
-          <ClipboardPaste size={12} />
-          Paste from clipboard
         </button>
         <button className="btn btn-sm" onClick={onCancel}>
           Cancel

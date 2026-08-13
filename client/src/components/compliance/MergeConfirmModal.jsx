@@ -1,4 +1,5 @@
-import { Combine } from 'lucide-react';
+import { Combine, X } from 'lucide-react';
+import useModalBehaviour from '../../hooks/useModalBehaviour';
 
 const joinNonEmpty = (values) => values.map((v) => (v || '').trim()).filter(Boolean).join('\n\n');
 
@@ -12,14 +13,30 @@ export default function MergeConfirmModal({ sections, busy, onConfirm, onCancel 
   const content = joinNonEmpty(sections.map((s) => s.content));
   const ids = sections.map((s) => s.clauseId).join(', ');
 
+  const modalRef = useModalBehaviour(busy ? null : onCancel);
+
   return (
-    <div className="modal-overlay open" onClick={(e) => e.target === e.currentTarget && onCancel()}>
-      <div className="modal" style={{ width: 700 }}>
+    <div
+      className="modal-overlay open"
+      onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}
+    >
+      <div
+        className="modal"
+        style={{ width: 700 }}
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Merge ${sections.length} requirements`}
+        tabIndex={-1}
+      >
         <div className="modal-hdr">
           <div className="modal-title">
             <Combine size={16} color="var(--purple)" />
             Merge {sections.length} requirements
           </div>
+          <button className="modal-close" onClick={onCancel} disabled={busy} aria-label="Close">
+            <X size={18} />
+          </button>
         </div>
 
         <div className="modal-body">

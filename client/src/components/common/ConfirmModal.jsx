@@ -1,4 +1,5 @@
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
+import useModalBehaviour from '../../hooks/useModalBehaviour';
 
 /**
  * The project's first shared modal — delete, bulk-delete, merge and finalise
@@ -17,14 +18,32 @@ export default function ConfirmModal({
   // e.g. jumping straight to the rows the warning is about.
   extraAction = null
 }) {
+  // Not dismissable mid-action: closing the dialog wouldn't cancel the request
+  // it already sent, so it would only hide what's happening.
+  const modalRef = useModalBehaviour(busy ? null : onCancel);
+
   return (
-    <div className="modal-overlay open" onClick={(e) => e.target === e.currentTarget && onCancel()}>
-      <div className="modal" style={{ width: 480 }}>
+    <div
+      className="modal-overlay open"
+      onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}
+    >
+      <div
+        className="modal"
+        style={{ width: 480 }}
+        ref={modalRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+      >
         <div className="modal-hdr">
           <div className="modal-title">
             <AlertTriangle size={16} color="var(--orange)" />
             {title}
           </div>
+          <button className="modal-close" onClick={onCancel} disabled={busy} aria-label="Close">
+            <X size={18} />
+          </button>
         </div>
         <div className="modal-body" style={{ fontSize: 12, lineHeight: 1.65, color: 'var(--txt2)' }}>
           {children}

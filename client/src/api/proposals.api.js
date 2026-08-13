@@ -17,6 +17,9 @@ export const importFlowResults = (id, json) =>
   axiosClient.post(`/proposals/${id}/import`, { json }).then((r) => r.data);
 export const confirmHandoff = (id) =>
   axiosClient.post(`/proposals/${id}/handoff-confirmed`).then((r) => r.data);
+/** Undoes confirmHandoff. Rejected with a 409 once results have been imported. */
+export const reopenHandoff = (id) =>
+  axiosClient.post(`/proposals/${id}/handoff-reopen`).then((r) => r.data);
 export const submitForApproval = (id) => axiosClient.post(`/proposals/${id}/submit`).then((r) => r.data);
 export const finalizeProposal = (id) => axiosClient.post(`/proposals/${id}/finalize`).then((r) => r.data);
 

@@ -1,39 +1,103 @@
-# Dependencies
+# ---------------------------------------------------------------------------
+# Installed dependencies
+# ---------------------------------------------------------------------------
+# Reinstalled from the lock files with `npm ci` — never committed. The lock
+# files themselves ARE tracked on purpose: `npm ci` refuses to run without one.
 node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/releases
+jspm_packages/
+bower_components/
+web_modules/
 
-# Secrets — never commit. Azure/Mongo/JWT credentials live here.
-.env
-.env.local
+# ---------------------------------------------------------------------------
+# Secrets — never commit
+# ---------------------------------------------------------------------------
+# `.env*` deliberately, not `.env` + `*.env`: the common leak is a *suffixed*
+# file (.env.production, .env.local) holding the real JWT_SECRET and Entra IDs,
+# and a bare `.env` rule sails straight past those.
+.env*
 *.env
 !.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+secrets.json
 
-# Uploads are runtime artefacts, not source
+# ---------------------------------------------------------------------------
+# Runtime data — this IS the application's state, not source
+# ---------------------------------------------------------------------------
+# The whole database is one SQLite file plus its write-ahead journal. Losing
+# these loses every proposal, so they get backed up, never version-controlled.
+server/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+
+# Uploaded RFPs and the PDFs converted from them — client documents written at
+# runtime. The directory itself must survive a fresh clone, hence the .gitkeep.
 server/uploads/*
 !server/uploads/.gitkeep
 
-# The SQLite database is runtime data (-wal/-shm are its journal files)
-server/data/
-*.db
-*.db-wal
-*.db-shm
-
+# ---------------------------------------------------------------------------
 # Build output
+# ---------------------------------------------------------------------------
 dist/
 dist-ssr/
+build/
+out/
+.vite/
+*.tsbuildinfo
+*.sppkg
 
+# ---------------------------------------------------------------------------
+# Caches, logs and test output
+# ---------------------------------------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.npm
+.eslintcache
+.oxlintcache
+coverage/
+.nyc_output/
+*.pid
+*.pid.lock
+
+# ---------------------------------------------------------------------------
 # Large media — reference material, not source (224MB of screen recordings)
+# ---------------------------------------------------------------------------
 *.mp4
+*.mov
+*.avi
 
+# ---------------------------------------------------------------------------
 # Editor / OS
+# ---------------------------------------------------------------------------
 .vscode/*
 !.vscode/extensions.json
 .idea/
 .DS_Store
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 *.suo
+*.ntvs*
+*.njsproj
+*.sln
 *.sw?
-
-# Logs
-logs/
-*.log
-npm-debug.log*
+*~

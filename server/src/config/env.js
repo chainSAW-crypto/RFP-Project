@@ -30,5 +30,23 @@ module.exports = {
     outputFolderUrl: process.env.ONEDRIVE_OUTPUT_FOLDER_URL || '',
     inputFolderName: process.env.ONEDRIVE_INPUT_FOLDER_NAME || 'RFP Gen',
     minWaitMinutes: Number(process.env.HANDOFF_MIN_WAIT_MINUTES || 5)
+  },
+
+  /**
+   * Entra ID app registration for the autonomous result fetch. The browser signs
+   * the user in and reads the output folder *as them* — delegated permissions
+   * only, so the app can never see a file the person couldn't already open
+   * themselves. There is deliberately no client secret: a SPA is a public client
+   * and uses auth-code + PKCE.
+   *
+   * Neither value is sensitive, which is why they can go over the same
+   * unauthenticated /api/config endpoint as the folder links.
+   *
+   * Both empty -> the frontend hides sign-in entirely and the manual upload flow
+   * is the only route. That is the supported fallback, not a broken state.
+   */
+  entra: {
+    tenantId: process.env.ENTRA_TENANT_ID || process.env.AZURE_TENANT_ID || '',
+    clientId: process.env.ENTRA_CLIENT_ID || process.env.AZURE_CLIENT_ID || ''
   }
 };

@@ -4,18 +4,37 @@ import { useNavigate } from 'react-router-dom';
 import { X, UploadCloud, FileCheck2, FileSpreadsheet, Send, Clock, ListChecks } from 'lucide-react';
 import { uploadRfp } from '../../api/proposals.api';
 import { useToast } from '../../context/ToastContext';
+import useModalBehaviour from '../../hooks/useModalBehaviour';
 
 /**
  * Just the upload form now.
  *
- * Everything after the upload — the OneDrive handoff, the wait, pasting the
+ * Everything after the upload — the OneDrive handoff, the wait, uploading the
  * results — lives on /proposals/:id/handoff instead. That part of the flow
  * spans 5–20 minutes and is meant to be walked away from, which a modal
  * actively discourages; this modal only has to handle the ten seconds of
  * actual form-filling.
  */
+// Mirrors the server's multer config, so a file that can't possibly succeed is
+// rejected here instead of after a 25MB round trip.
+const MAX_BYTES = 25 * 1024 * 1024;
+const ALLOWED_EXT = ['.pdf', '.doc', '.docx', '.xlsx'];
+
+function rejectReason(file) {
+  const ext = (file.name.match(/\.[^.]+$/)?.[0] || '').toLowerCase();
+  if (ext === '.xls') return 'Legacy .xls isn’t supported — re-save it as .xlsx and try again.';
+  if (!ALLOWED_EXT.includes(ext)) {
+    return `“${file.name}” is a ${ext || 'file with no extension'} — upload a PDF, Word or Excel (.xlsx) document.`;
+  }
+  if (file.size > MAX_BYTES) {
+    return `“${file.name}” is ${(file.size / 1024 / 1024).toFixed(1)}MB — the limit is 25MB.`;
+  }
+  return '';
+}
+
 export default function UploadRfpWizard({ onClose }) {
   const [file, setFile] = useState(null);
+  const [fileError, setFileError] = useState('');
   const [org, setOrg] = useState('');
   const [title, setTitle] = useState('');
   const [deadline, setDeadline] = useState('');
@@ -58,6 +77,23 @@ export default function UploadRfpWizard({ onClose }) {
     }
   });
 
+  /**
+   * Single entry point for both the browse and the drop path — `accept` only
+   * constrains the file picker, so dragging in a 200MB video used to sail
+   * straight through to the server.
+   */
+  function chooseFile(picked) {
+    if (!picked) return;
+    const reason = rejectReason(picked);
+    if (reason) {
+      setFile(null);
+      setFileError(reason);
+      return;
+    }
+    setFileError('');
+    setFile(picked);
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
     if (!org.trim() || !file) {
@@ -73,13 +109,21 @@ export default function UploadRfpWizard({ onClose }) {
   }
 
   const busy = uploadMutation.isPending;
+  const modalRef = useModalBehaviour(busy ? null : onClose);
   // Once the bytes are up, the server is still converting/creating — say so
   // rather than parking a full bar with no explanation.
   const busyLabel = progress < 100 ? `Uploading… ${progress}%` : isXlsx ? 'Converting spreadsheet to PDF…' : 'Preparing…';
 
   return (
     <div className="modal-overlay open" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
-      <div className="modal">
+      <div
+        className="modal"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Upload RFP"
+        tabIndex={-1}
+      >
         <div className="modal-hdr">
           <div className="modal-title">
             <UploadCloud size={18} color="var(--navy)" />
@@ -165,7 +209,7 @@ export default function UploadRfpWizard({ onClose }) {
                   onDrop={(e) => {
                     e.preventDefault();
                     setDragging(false);
-                    if (!busy && e.dataTransfer.files?.[0]) setFile(e.dataTransfer.files[0]);
+                    if (!busy) chooseFile(e.dataTransfer.files?.[0]);
                   }}
                 >
                   {file ? (
@@ -197,8 +241,17 @@ export default function UploadRfpWizard({ onClose }) {
                   type="file"
                   style={{ display: 'none' }}
                   accept=".pdf,.doc,.docx,.xlsx"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
+                  onChange={(e) => {
+                    chooseFile(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
                 />
+
+                {fileError && (
+                  <div className="callout warn" style={{ marginTop: 10, marginBottom: 0 }}>
+                    <div>{fileError}</div>
+                  </div>
+                )}
 
                 {previewUrl && (
                   <div

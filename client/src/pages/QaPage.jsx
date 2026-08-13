@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, XCircle, PlusCircle } from 'lucide-react';
 import { getQaEntries, getPendingQaEntries, createQaEntry, approveQaEntry, rejectQaEntry } from '../api/qa.api';
 import { useToast } from '../context/ToastContext';
+import useDebouncedValue from '../hooks/useDebouncedValue';
+import ApiError from '../components/common/ApiError';
 
 const emptyForm = { question: '', answer: '', category: '', area: '', tags: '', owner: '' };
 
@@ -13,20 +15,54 @@ export default function QaPage() {
   const queryClient = useQueryClient();
   const showToast = useToast();
 
-  const { data: entries = [] } = useQuery({ queryKey: ['qa', search], queryFn: () => getQaEntries({ q: search }) });
-  const { data: pending = [] } = useQuery({ queryKey: ['qaPending'], queryFn: getPendingQaEntries });
+  // Debounced so the list isn't re-queried (and blanked) on every keystroke.
+  const debouncedSearch = useDebouncedValue(search, 300);
+
+  const { data: entries = [], isError: entriesError } = useQuery({
+    queryKey: ['qa', debouncedSearch],
+    queryFn: () => getQaEntries({ q: debouncedSearch }),
+    placeholderData: keepPreviousData
+  });
+  const { data: pending = [], isError: pendingError } = useQuery({
+    queryKey: ['qaPending'],
+    queryFn: getPendingQaEntries
+  });
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['qa'] });
     queryClient.invalidateQueries({ queryKey: ['qaPending'] });
   };
 
+  const onMutationError = (fallback) => (err) =>
+    showToast(err?.response?.data?.message || fallback);
+
   const createMutation = useMutation({
     mutationFn: (payload) => createQaEntry(payload),
-    onSuccess: () => { invalidate(); setForm(emptyForm); setTab('pending'); showToast('Submitted for approval'); }
+    // A draft is not a submission: sending the user to Pending with
+    // "Submitted for approval" dropped them on a tab their entry wasn't on.
+    onSuccess: (_data, payload) => {
+      invalidate();
+      setForm(emptyForm);
+      if (payload.status === 'Pending') {
+        setTab('pending');
+        showToast('Submitted for approval');
+      } else {
+        setTab('browse');
+        showToast('Saved as a draft — submit it for approval when it’s ready');
+      }
+    },
+    onError: onMutationError('Could not save that entry')
   });
-  const approveMutation = useMutation({ mutationFn: approveQaEntry, onSuccess: () => { invalidate(); showToast('Q&A entry approved and added to knowledge base ✓'); } });
-  const rejectMutation = useMutation({ mutationFn: rejectQaEntry, onSuccess: () => { invalidate(); showToast('Entry rejected'); } });
+  const approveMutation = useMutation({
+    mutationFn: approveQaEntry,
+    onSuccess: () => { invalidate(); showToast('Q&A entry approved and added to knowledge base ✓'); },
+    onError: onMutationError('Could not approve that entry')
+  });
+  const rejectMutation = useMutation({
+    mutationFn: rejectQaEntry,
+    onSuccess: () => { invalidate(); showToast('Entry rejected'); },
+    onError: onMutationError('Could not reject that entry')
+  });
 
   function submit(asPending) {
     if (!form.question.trim() || !form.answer.trim()) return showToast('Question and Answer are both required');
@@ -46,9 +82,10 @@ export default function QaPage() {
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', background: 'var(--white)', borderBottom: '1px solid var(--border)', padding: '0 14px', alignItems: 'center' }}>
-        <div className={`tab${tab === 'browse' ? ' ac' : ''}`} onClick={() => setTab('browse')}>Browse Q&amp;A</div>
-        <div className={`tab${tab === 'add' ? ' ac' : ''}`} onClick={() => setTab('add')}>Add New Entry</div>
-        <div className={`tab${tab === 'pending' ? ' ac' : ''}`} onClick={() => setTab('pending')}>Pending Approval</div>
+        {/* Buttons, not divs — these were unreachable by keyboard entirely. */}
+        <button type="button" role="tab" aria-selected={tab === 'browse'} className={`tab${tab === 'browse' ? ' ac' : ''}`} onClick={() => setTab('browse')}>Browse Q&amp;A</button>
+        <button type="button" role="tab" aria-selected={tab === 'add'} className={`tab${tab === 'add' ? ' ac' : ''}`} onClick={() => setTab('add')}>Add New Entry</button>
+        <button type="button" role="tab" aria-selected={tab === 'pending'} className={`tab${tab === 'pending' ? ' ac' : ''}`} onClick={() => setTab('pending')}>Pending Approval</button>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 7, padding: '6px 4px' }}>
           <span className="badge b-gen">{approvedCount} Approved</span>
           <span className="badge b-rev">{pending.length} Pending</span>
@@ -63,7 +100,17 @@ export default function QaPage() {
             placeholder="Search questions, answers, tags…"
             style={{ border: '1px solid var(--border2)', borderRadius: 'var(--r-sm)', padding: '6px 11px', fontSize: 11.5, width: '100%', marginBottom: 12 }}
           />
-          {entries.length === 0 && <div style={{ color: 'var(--txt3)', fontSize: 12, textAlign: 'center', padding: 30 }}>No Q&amp;A entries match.</div>}
+          {entriesError && (
+            <ApiError
+              what="the Q&A library"
+              onRetry={() => queryClient.invalidateQueries({ queryKey: ['qa'] })}
+            />
+          )}
+          {!entriesError && entries.length === 0 && (
+            <div style={{ color: 'var(--txt3)', fontSize: 12, textAlign: 'center', padding: 30 }}>
+              {search.trim() ? `No Q&A entries match “${search.trim()}”.` : 'No Q&A entries yet.'}
+            </div>
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {entries.map((e) => (
               <div key={e._id} style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', overflow: 'hidden', boxShadow: 'var(--sh-sm)' }}>
@@ -141,7 +188,15 @@ export default function QaPage() {
 
       {tab === 'pending' && (
         <div style={{ flex: 1, overflowY: 'auto', padding: 14, background: 'var(--bg)' }}>
-          {pending.length === 0 && <div style={{ color: 'var(--txt3)', fontSize: 12, textAlign: 'center', padding: 30 }}>No entries pending approval.</div>}
+          {pendingError && (
+            <ApiError
+              what="the approval queue"
+              onRetry={() => queryClient.invalidateQueries({ queryKey: ['qaPending'] })}
+            />
+          )}
+          {!pendingError && pending.length === 0 && (
+            <div style={{ color: 'var(--txt3)', fontSize: 12, textAlign: 'center', padding: 30 }}>No entries pending approval.</div>
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {pending.map((e) => (
               <div key={e._id} style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', overflow: 'hidden', boxShadow: 'var(--sh-sm)' }}>

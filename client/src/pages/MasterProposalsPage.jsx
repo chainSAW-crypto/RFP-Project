@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Library, Plus } from 'lucide-react';
 import {
@@ -9,6 +9,7 @@ import {
   restoreMasterProposal
 } from '../api/masterProposals.api';
 import Kpi from '../components/common/Kpi';
+import ApiError from '../components/common/ApiError';
 import { useToast } from '../context/ToastContext';
 
 const emptyForm = { name: '', version: 'v1.0', industry: 'All Industries', productLine: 'PAM Core', owner: '' };
@@ -20,29 +21,53 @@ export default function MasterProposalsPage() {
   const queryClient = useQueryClient();
   const showToast = useToast();
 
-  const { data: items = [] } = useQuery({
-    queryKey: ['masterProposals', search],
-    queryFn: () => getMasterProposals(search)
+  // Fetched whole and filtered here: re-querying per keystroke made the list
+  // flicker, and the KPIs below are meant to describe the repository rather
+  // than whatever the search happens to match.
+  const { data: allItems = [], isError } = useQuery({
+    queryKey: ['masterProposals'],
+    queryFn: () => getMasterProposals()
   });
 
+  const items = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return allItems;
+    return allItems.filter((p) =>
+      `${p.name || ''} ${p.owner || ''} ${p.industry || ''} ${p.productLine || ''}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [allItems, search]);
+
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['masterProposals'] });
+  const onMutationError = (fallback) => (err) =>
+    showToast(err?.response?.data?.message || fallback);
 
   const createMutation = useMutation({
     mutationFn: createMasterProposal,
-    onSuccess: () => { invalidate(); setShowForm(false); setForm(emptyForm); showToast('Master proposal saved and indexed ✓'); }
+    onSuccess: () => { invalidate(); setShowForm(false); setForm(emptyForm); showToast('Master proposal saved and indexed ✓'); },
+    onError: onMutationError('Could not save that master proposal')
   });
-  const setDefaultMutation = useMutation({ mutationFn: setDefaultMasterProposal, onSuccess: () => { invalidate(); showToast('Default proposal template updated'); } });
+  const setDefaultMutation = useMutation({
+    mutationFn: setDefaultMasterProposal,
+    onSuccess: () => { invalidate(); showToast('Default proposal template updated'); },
+    onError: onMutationError('Could not set that as the default')
+  });
   const archiveMutation = useMutation({
     mutationFn: archiveMasterProposal,
     onSuccess: () => { invalidate(); showToast('Proposal archived'); },
-    onError: (err) => showToast(err.response?.data?.message || 'Could not archive')
+    onError: onMutationError('Could not archive')
   });
-  const restoreMutation = useMutation({ mutationFn: restoreMasterProposal, onSuccess: () => { invalidate(); showToast('Proposal restored to active'); } });
+  const restoreMutation = useMutation({
+    mutationFn: restoreMasterProposal,
+    onSuccess: () => { invalidate(); showToast('Proposal restored to active'); },
+    onError: onMutationError('Could not restore')
+  });
 
-  const total = items.length;
-  const active = items.filter((p) => p.status === 'active').length;
-  const archived = items.filter((p) => p.status === 'archived').length;
-  const def = items.filter((p) => p.isDefault).length;
+  const total = allItems.length;
+  const active = allItems.filter((p) => p.status === 'active').length;
+  const archived = allItems.filter((p) => p.status === 'archived').length;
+  const def = allItems.filter((p) => p.isDefault).length;
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -96,7 +121,16 @@ export default function MasterProposalsPage() {
           <div style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)', display: 'grid', gridTemplateColumns: '2.4fr 90px 130px 130px 90px 90px 160px', padding: '8px 14px', fontSize: 10, fontWeight: 700, color: 'var(--txt2)', textTransform: 'uppercase' }}>
             <span>Proposal Name</span><span>Version</span><span>Industry</span><span>Product Line</span><span>Owner</span><span>Status</span><span>Actions</span>
           </div>
-          {items.length === 0 && <div style={{ padding: 24, textAlign: 'center', color: 'var(--txt3)', fontSize: 12 }}>No master proposals yet.</div>}
+          {isError && (
+            <div style={{ padding: 14 }}>
+              <ApiError what="the master proposal repository" onRetry={invalidate} />
+            </div>
+          )}
+          {!isError && items.length === 0 && (
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--txt3)', fontSize: 12 }}>
+              {search.trim() ? `No master proposals match “${search.trim()}”.` : 'No master proposals yet.'}
+            </div>
+          )}
           {items.map((p) => {
             const archivedRow = p.status === 'archived';
             return (

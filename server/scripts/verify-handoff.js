@@ -128,7 +128,7 @@ async function main() {
   check('stage moved to flagged', imported.proposal.stage === 'flagged', imported.proposal.stage);
 
   // --------------------------------------------------------- lenient parsing ---
-  section('5. The paste parser tolerates real-world mess');
+  section('5. The result parser tolerates real-world mess');
   const lenient = [
     ['leading "[," (the real-world case)', `[,${fixture.trim().slice(1)}`, true],
     ['```json fences', '```json\n' + fixture + '\n```', true],
@@ -148,7 +148,7 @@ async function main() {
     }
   }
 
-  section('6. A large paste clears the express.json body limit');
+  section('6. A large result file clears the express.json body limit');
   const big = [];
   while (big.length < 300) big.push(...rows);
   const bigRes = await post(`/proposals/${id}/import`, { json: JSON.stringify(big.slice(0, 300)) });
@@ -250,7 +250,14 @@ async function main() {
   section('12. Handoff config endpoint');
   const cfg = await fetch(`${base}/config/handoff`).then(json);
   check('returns the four handoff keys', ['inputFolderUrl', 'outputFolderUrl', 'inputFolderName', 'minWaitMinutes'].every((k) => k in cfg));
-  check('leaks no secrets', !JSON.stringify(cfg).match(/secret|clientSecret|tenantId/i));
+  check('reports whether Entra sign-in is configured', typeof cfg.entra?.configured === 'boolean');
+  // tenantId and clientId are deliberately public: a SPA is a public client, so
+  // its client ID is not a credential and there is no client secret to protect.
+  // This guard used to reject `tenantId` outright, back when the design had no
+  // app registration at all — what it was really defending is this endpoint
+  // being unauthenticated, so it now names the things that would actually be a
+  // breach if they appeared here.
+  check('leaks no secrets', !JSON.stringify(cfg).match(/secret|password|privateKey|jwt|Bearer/i));
 
   // ----------------------------------------------------------------- delete ---
   section('13. Deleting a proposal removes its rows and its uploaded file');

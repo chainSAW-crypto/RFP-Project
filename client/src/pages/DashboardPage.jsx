@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { UploadCloud, Info, Search as SearchIcon, Send, ClipboardPaste, Trash2 } from 'lucide-react';
+import { UploadCloud, Info, Search as SearchIcon, Send, FileUp, Trash2 } from 'lucide-react';
 import { getProposals, deleteProposal } from '../api/proposals.api';
 import Kpi from '../components/common/Kpi';
 import ConfirmModal from '../components/common/ConfirmModal';
@@ -27,7 +27,7 @@ const AWAITING = new Set(['awaiting_handoff', 'awaiting_results']);
  */
 function nextAction(p) {
   if (p.stage === 'awaiting_handoff') return { label: 'Resume handoff', icon: <Send size={11} /> };
-  if (p.stage === 'awaiting_results') return { label: 'Paste results', icon: <ClipboardPaste size={11} /> };
+  if (p.stage === 'awaiting_results') return { label: 'Upload results', icon: <FileUp size={11} /> };
   return { label: 'Review', icon: <SearchIcon size={11} /> };
 }
 
@@ -67,10 +67,25 @@ export default function DashboardPage() {
   const queryClient = useQueryClient();
   const showToast = useToast();
 
-  const { data: proposals = [], isLoading, isError } = useQuery({
-    queryKey: ['proposals', search],
-    queryFn: () => getProposals(search)
+  /**
+   * The list is fetched once and filtered here rather than re-queried per
+   * keystroke. Keying the query on `search` meant every character started a new
+   * query, so `isLoading` flipped true and the whole table was replaced by
+   * "Loading proposals…" mid-type — and the endpoint returns every proposal
+   * with all of its requirement rows, so it was an expensive flicker.
+   */
+  const { data: allProposals = [], isLoading, isError } = useQuery({
+    queryKey: ['proposals'],
+    queryFn: () => getProposals()
   });
+
+  const proposals = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return allProposals;
+    return allProposals.filter((p) =>
+      `${p.title || ''} ${p.org || ''}`.toLowerCase().includes(q)
+    );
+  }, [allProposals, search]);
 
   const deleteMutation = useMutation({
     mutationFn: (proposal) => deleteProposal(proposal._id),
@@ -92,14 +107,17 @@ export default function DashboardPage() {
     }
   });
 
+  // Deliberately over the unfiltered list: these read as pipeline-wide totals,
+  // so deriving them from the search results made "Total Proposals" drop to 1
+  // as soon as anyone typed.
   const kpis = useMemo(() => {
-    const total = proposals.length;
-    const awaiting = proposals.filter((p) => AWAITING.has(p.stage)).length;
-    const needsReview = proposals.filter((p) => p.stage === 'review' || p.stage === 'flagged').length;
-    const flagged = proposals.reduce((sum, p) => sum + (p.flaggedCount || 0), 0);
-    const finalised = proposals.filter((p) => p.stage === 'finalised').length;
+    const total = allProposals.length;
+    const awaiting = allProposals.filter((p) => AWAITING.has(p.stage)).length;
+    const needsReview = allProposals.filter((p) => p.stage === 'review' || p.stage === 'flagged').length;
+    const flagged = allProposals.reduce((sum, p) => sum + (p.flaggedCount || 0), 0);
+    const finalised = allProposals.filter((p) => p.stage === 'finalised').length;
     return { total, awaiting, needsReview, flagged, finalised };
-  }, [proposals]);
+  }, [allProposals]);
 
   function openProposal(p) {
     localStorage.setItem('lastProposalId', p._id);
@@ -134,7 +152,7 @@ export default function DashboardPage() {
         <Info size={16} />
         <div>
           <strong>How this works:</strong> upload an RFP here, place it in the shared OneDrive folder to run the
-          compliance analysis, then paste the resulting file back. Every requirement stays{' '}
+          compliance analysis, then upload the resulting file back. Every requirement stays{' '}
           <strong>editable and human-approved</strong> before export.
         </div>
       </div>
@@ -156,6 +174,7 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
+        <div className="pipeline-scroll">
         <div className="pipeline-hdr">
           <span>Proposal / Client</span><span>Confidence</span><span>Flagged</span><span>Status</span><span>Deadline</span><span>Action</span>
         </div>
@@ -163,7 +182,13 @@ export default function DashboardPage() {
         {isLoading && <div style={{ padding: 24, textAlign: 'center', color: 'var(--txt3)', fontSize: 12 }}>Loading proposals…</div>}
         {isError && <div style={{ padding: 24, textAlign: 'center', color: 'var(--red)', fontSize: 12 }}>Could not reach the API — is the server running?</div>}
         {!isLoading && !isError && proposals.length === 0 && (
-          <div style={{ padding: 24, textAlign: 'center', color: 'var(--txt3)', fontSize: 12 }}>No proposals yet — upload an RFP to get started.</div>
+          <div style={{ padding: 24, textAlign: 'center', color: 'var(--txt3)', fontSize: 12 }}>
+            {/* "No results for your search" and "you have no proposals" are very
+                different messages to land on. */}
+            {search.trim()
+              ? `No proposals match “${search.trim()}”.`
+              : 'No proposals yet — upload an RFP to get started.'}
+          </div>
         )}
 
         {proposals.map((p) => {
@@ -178,11 +203,13 @@ export default function DashboardPage() {
                 <PipelineDots stage={p.stage} />
               </div>
               <div>
+                {/* A genuine 0% is a real (bad) score, not "nothing analysed
+                    yet" — those are only the same when no rows exist at all. */}
                 <div style={{ fontSize: 12, fontWeight: 700, color: confColor(p.overallConfidence) }}>
-                  {p.overallConfidence ? `${p.overallConfidence}%` : '—'}
+                  {p.sections?.length ? `${p.overallConfidence || 0}%` : '—'}
                 </div>
-                {!!p.overallConfidence && (
-                  <div className="score-bar"><div className="score-fill" style={{ width: `${p.overallConfidence}%`, background: confBarColor(p.overallConfidence) }} /></div>
+                {!!p.sections?.length && (
+                  <div className="score-bar"><div className="score-fill" style={{ width: `${p.overallConfidence || 0}%`, background: confBarColor(p.overallConfidence || 0) }} /></div>
                 )}
               </div>
               <div>
@@ -213,6 +240,7 @@ export default function DashboardPage() {
             </div>
           );
         })}
+        </div>
       </div>
 
       {showWizard && <UploadRfpWizard onClose={() => setShowWizard(false)} />}

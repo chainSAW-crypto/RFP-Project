@@ -6,7 +6,7 @@ const {
 } = require('../constants/compliance');
 
 /**
- * Turns text a user pasted out of the Power Automate flow's result .json into
+ * Turns the text of the Power Automate flow's result .json into
  * proposal sections.
  *
  * Deliberately forgiving: the input is hand-copied out of a browser, so it
@@ -102,7 +102,7 @@ function repairStructure(text) {
 function describeParseFailure(err, text) {
   const match = /position (\d+)/.exec(err.message || '');
   if (!match) {
-    return `Could not parse the pasted JSON: ${err.message}. Check you copied the whole file, starting with [ and ending with ].`;
+    return `Could not parse the results JSON: ${err.message}. Check the whole file was uploaded, starting with [ and ending with ].`;
   }
 
   const pos = Number(match[1]);
@@ -111,8 +111,8 @@ function describeParseFailure(err, text) {
   const excerpt = `${start > 0 ? '…' : ''}${text.slice(start, end).replace(/\s+/g, ' ')}${end < text.length ? '…' : ''}`;
 
   return (
-    `Could not parse the pasted JSON at character ${pos}: ${err.message}. ` +
-    `Nearby text: ${excerpt} — check you copied the whole file, starting with [ and ending with ].`
+    `Could not parse the results JSON at character ${pos}: ${err.message}. ` +
+    `Nearby text: ${excerpt} — check the whole file was uploaded, starting with [ and ending with ].`
   );
 }
 
@@ -128,14 +128,14 @@ function unwrapContainer(parsed) {
 }
 
 /**
- * Parses pasted text into an array of raw rows.
+ * Parses the uploaded text into an array of raw rows.
  * Throws an Error with a user-facing `.message` and `.status = 400`.
  */
 function parseFlowJson(raw) {
   const cleaned = sliceToOutermostJson(stripWrapping(String(raw ?? '')));
 
   if (!cleaned) {
-    const err = new Error('Paste the contents of the result .json file before importing.');
+    const err = new Error('Upload the result .json file before importing.');
     err.status = 400;
     throw err;
   }
@@ -159,14 +159,14 @@ function parseFlowJson(raw) {
   if (!rows) {
     const keys = parsed && typeof parsed === 'object' ? Object.keys(parsed).join(', ') : typeof parsed;
     const err = new Error(
-      `Expected a JSON array of requirements but got an object with keys: ${keys}. Paste the array itself, or the object containing a "results" array.`
+      `Expected a JSON array of requirements but got an object with keys: ${keys}. Upload the array itself, or the object containing a "results" array.`
     );
     err.status = 400;
     throw err;
   }
 
   if (!rows.length) {
-    const err = new Error('The pasted JSON is an empty array — the flow produced no rows for this document.');
+    const err = new Error('The results JSON is an empty array — the flow produced no rows for this document.');
     err.status = 400;
     throw err;
   }
@@ -265,7 +265,7 @@ function normalizeRows(rows, { rfpFileName = '' } = {}) {
 
   if (!sections.length) {
     const err = new Error(
-      `None of the ${rows.length} pasted rows had usable requirement text. Check you pasted the compliance result file rather than a log or run summary.`
+      `None of the ${rows.length} rows had usable requirement text. Check this is the compliance result file rather than a log or run summary.`
     );
     err.status = 400;
     throw err;

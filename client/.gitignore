@@ -1,3 +1,18 @@
+# Most rules live in the repo-root .gitignore; these are repeated so they still
+# apply if client/ is ever extracted into a repo of its own.
+node_modules/
+
+# VITE_API_URL is baked into the bundle at build time, so the deployed build is
+# environment-specific — it gets rebuilt on the target machine, never shipped.
+.env*
+*.env
+!.env.example
+
+dist
+dist-ssr
+.vite/
+*.local
+
 # Logs
 logs
 *.log
@@ -6,11 +21,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
+.oxlintcache
 
 # Editor directories and files
 .vscode/*

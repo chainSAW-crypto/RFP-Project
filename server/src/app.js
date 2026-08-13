@@ -16,7 +16,7 @@ const configRoutes = require('./routes/config.routes');
 const app = express();
 
 app.use(cors({ origin: clientOrigin, exposedHeaders: ['X-Conversion-Warning'] }));
-// Well past express's 100kb default: a pasted flow result for a large RFP runs
+// Well past express's 100kb default: a flow result for a large RFP runs
 // to several hundred KB, and the default silently 413s it.
 app.use(express.json({ limit: '10mb' }));
 app.use(morgan('dev'));
@@ -30,6 +30,23 @@ app.use('/api/qa', qaRoutes);
 app.use('/api/rfps', uploadRoutes);
 app.use('/api/convert', convertRoutes);
 app.use('/api/config', configRoutes);
+
+// In production the built client is served from here, so the whole app is a
+// single process on a single port and the frontend's API calls are same-origin
+// (which is why VITE_API_URL is the relative '/api' in the deployed build).
+// Absent in dev — Vite serves the client on 5173 and this just no-ops.
+const clientDist = path.join(__dirname, '..', '..', 'client', 'dist');
+app.use(express.static(clientDist));
+// SPA fallback: any non-API path is a client route, so hand back index.html and
+// let React Router resolve it. Must stay after the routes above and before
+// notFound, or deep links like /proposals/:id/compliance 404 on refresh.
+app.get('*', (req, res, next) => {
+  // /assets/ is excluded so a missing hashed chunk 404s honestly. Falling back
+  // to index.html there would hand a browser holding a stale index HTML where
+  // it asked for JS, and the resulting MIME error names the wrong culprit.
+  if (/^\/(api|uploads|assets)\//.test(req.path)) return next();
+  res.sendFile(path.join(clientDist, 'index.html'), (err) => (err ? next() : undefined));
+});
 
 app.use(notFound);
 app.use(errorHandler);

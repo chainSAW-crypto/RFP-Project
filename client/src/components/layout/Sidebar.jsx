@@ -2,22 +2,29 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { LayoutDashboard, CheckSquare, Flag, Library, HelpCircle, Settings } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 
-function ProposalScopedLink({ lastProposalId, suffix, icon, label, showToast }) {
-  if (!lastProposalId) {
-    return (
-      <div
-        className="ni"
-        style={{ color: 'rgba(255,255,255,.25)', cursor: 'not-allowed' }}
-        onClick={() => showToast('Open a proposal from the Dashboard first')}
-      >
-        {icon}{label}
-      </div>
-    );
-  }
+/**
+ * Labels are wrapped rather than left as bare text nodes so the sidebar can
+ * collapse to icons on a narrow screen (see the media query in global.css).
+ * `title` carries the label once it's hidden.
+ */
+function NavItem({ to, end, icon, label }) {
   return (
-    <NavLink to={`/proposals/${lastProposalId}/${suffix}`} className={({ isActive }) => `ni${isActive ? ' ac' : ''}`}>
-      {icon}{label}
+    <NavLink to={to} end={end} title={label} className={({ isActive }) => `ni${isActive ? ' ac' : ''}`}>
+      {icon}
+      <span className="ni-label">{label}</span>
     </NavLink>
+  );
+}
+
+function DisabledNavItem({ icon, label, hint, tag, onClick }) {
+  return (
+    // A button rather than a div, so it's reachable by keyboard and announces
+    // itself as unavailable instead of looking exactly like a live link.
+    <button type="button" className="ni ni-disabled" aria-disabled="true" title={hint} onClick={onClick}>
+      {icon}
+      <span className="ni-label">{label}</span>
+      {tag && <span className="ni-tag">{tag}</span>}
+    </button>
   );
 }
 
@@ -36,30 +43,39 @@ export default function Sidebar() {
         <div className="sb-env">Sectona · Sales Ops</div>
       </div>
 
-      <NavLink to="/" end className={({ isActive }) => `ni${isActive ? ' ac' : ''}`}>
-        <LayoutDashboard size={15} />Dashboard
-      </NavLink>
-      <ProposalScopedLink
-        lastProposalId={lastProposalId}
-        suffix="compliance"
-        icon={<CheckSquare size={15} />}
-        label="Compliance Review"
-        showToast={showToast}
-      />
-      <NavLink to="/flags" className={({ isActive }) => `ni${isActive ? ' ac' : ''}`}>
-        <Flag size={15} />Flag Queue
-      </NavLink>
+      <NavItem to="/" end icon={<LayoutDashboard size={15} />} label="Dashboard" />
+
+      {lastProposalId ? (
+        <NavItem
+          to={`/proposals/${lastProposalId}/compliance`}
+          icon={<CheckSquare size={15} />}
+          label="Compliance Review"
+        />
+      ) : (
+        <DisabledNavItem
+          icon={<CheckSquare size={15} />}
+          label="Compliance Review"
+          hint="Open a proposal from the Dashboard first"
+          onClick={() => showToast('Open a proposal from the Dashboard first')}
+        />
+      )}
+
+      <NavItem to="/flags" icon={<Flag size={15} />} label="Flag Queue" />
 
       <div className="ns">Knowledge</div>
-      <NavLink to="/master-proposals" className={({ isActive }) => `ni${isActive ? ' ac' : ''}`}>
-        <Library size={15} />Master Proposals
-      </NavLink>
-      <NavLink to="/qa" className={({ isActive }) => `ni${isActive ? ' ac' : ''}`}>
-        <HelpCircle size={15} />Fine-Tuning Q&amp;A
-      </NavLink>
+      <NavItem to="/master-proposals" icon={<Library size={15} />} label="Master Proposals" />
+      <NavItem to="/qa" icon={<HelpCircle size={15} />} label="Fine-Tuning Q&A" />
 
       <div className="ns">Admin</div>
-      <div className="ni"><Settings size={15} />Settings</div>
+      {/* Nothing behind this yet. It used to look and hover exactly like a live
+          nav item and do nothing at all when clicked. */}
+      <DisabledNavItem
+        icon={<Settings size={15} />}
+        label="Settings"
+        tag="Soon"
+        hint="Not available yet"
+        onClick={() => showToast('Settings aren’t available yet')}
+      />
 
       <div className="sb-bot">
         <div className="sb-bot-label">Sectona Specs v5.4</div>

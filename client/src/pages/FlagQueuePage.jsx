@@ -1,17 +1,22 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Flag as FlagIcon, ExternalLink } from 'lucide-react';
 import { getFlags } from '../api/proposals.api';
 import { STATUS_STYLE } from '../constants/compliance';
+import ApiError from '../components/common/ApiError';
 
 export default function FlagQueuePage() {
-  const { data: flags = [], isLoading } = useQuery({ queryKey: ['flags'], queryFn: getFlags });
+  const queryClient = useQueryClient();
+  const { data: flags = [], isLoading, isError } = useQuery({ queryKey: ['flags'], queryFn: getFlags });
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div className="ph">
         <span className="ph-title"><FlagIcon size={14} />Must-Review Queue</span>
-        <span className="badge b-flag">{flags.length} flagged requirements</span>
+        {/* Don't assert "0 flagged" before the answer is known. */}
+        <span className="badge b-flag">
+          {isLoading ? 'Loading…' : isError ? 'Unavailable' : `${flags.length} flagged requirements`}
+        </span>
       </div>
       <div style={{ padding: 13, overflowY: 'auto', flex: 1 }}>
         <div className="callout warn" style={{ marginBottom: 13 }}>
@@ -22,7 +27,13 @@ export default function FlagQueuePage() {
         </div>
 
         {isLoading && <div style={{ color: 'var(--txt3)', fontSize: 12 }}>Loading…</div>}
-        {!isLoading && flags.length === 0 && (
+        {isError && (
+          <ApiError
+            what="the flag queue"
+            onRetry={() => queryClient.invalidateQueries({ queryKey: ['flags'] })}
+          />
+        )}
+        {!isLoading && !isError && flags.length === 0 && (
           <div style={{ color: 'var(--txt3)', fontSize: 12 }}>No flagged requirements right now.</div>
         )}
 

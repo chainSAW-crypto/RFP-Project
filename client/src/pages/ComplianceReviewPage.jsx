@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Combine, Download, Trash2, CheckCircle2, ClipboardPaste } from 'lucide-react';
+import { Combine, Download, Trash2, CheckCircle2, FileUp } from 'lucide-react';
 import {
   getProposal,
   updateSection,
@@ -51,9 +51,27 @@ export default function ComplianceReviewPage() {
     [queryClient]
   );
 
+  /**
+   * Every save returns the whole proposal, so two edits in flight at once (easy
+   * at an 800ms autosave) can resolve out of order and let an older snapshot
+   * overwrite a newer one — which then pushes the stale text back into the
+   * cells. Apply responses in issue order and drop the ones that arrive late.
+   */
+  const saveSeqRef = useRef(0);
+  const appliedSeqRef = useRef(0);
+
   // Stable identity so React.memo on the rows actually holds.
   const handleSave = useCallback(
-    (sectionId, payload) => updateSection(id, sectionId, payload).then(writeCache),
+    (sectionId, payload) => {
+      const seq = ++saveSeqRef.current;
+      return updateSection(id, sectionId, payload).then((updated) => {
+        if (seq > appliedSeqRef.current) {
+          appliedSeqRef.current = seq;
+          writeCache(updated);
+        }
+        return updated;
+      });
+    },
     [id, writeCache]
   );
   const handleToggle = useCallback((sectionId) => {
@@ -83,6 +101,12 @@ export default function ComplianceReviewPage() {
     ...structural,
     onSuccess: (data) => {
       structural.onSuccess(data);
+      // The merged row comes back as "Needs Decision", so under any narrower
+      // filter it lands outside the current view — the rows would just vanish
+      // and neither the scroll nor the flash would have anything to land on.
+      setStatusFilter((f) =>
+        f === 'All' || f === 'Needs Decision' || f === ATTENTION_FILTER ? f : 'All'
+      );
       setFlashId(data.mergedSectionId);
       setTimeout(() => {
         document.getElementById(data.mergedSectionId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -97,6 +121,12 @@ export default function ComplianceReviewPage() {
       refreshList();
       setDialog(null);
       showToast('Proposal finalised');
+    },
+    // Without this a failed finalise did nothing at all — no toast, no state
+    // change — so the button read as simply broken.
+    onError: (err) => {
+      setDialog(null);
+      showToast(err?.response?.data?.message || 'Could not finalise this proposal — please try again');
     }
   });
 
@@ -132,10 +162,21 @@ export default function ComplianceReviewPage() {
     return { byStatus, mustReview, attention, pendingDecision: byStatus['Needs Decision'] || 0 };
   }, [sections]);
 
+  /**
+   * Merge and delete act on the *visible* selection only.
+   *
+   * Selecting rows, changing the filter and then hitting Delete used to remove
+   * rows that were no longer on screen — the count in the button was the only
+   * clue, and it read as a bug. Rows hidden by the filter keep their tick (so
+   * filtering while building a selection still works) but are called out
+   * separately rather than silently included.
+   */
   const selectedSections = useMemo(
-    () => sections.filter((s) => selected.has(s._id)),
-    [sections, selected]
+    () => visible.filter((s) => selected.has(s._id)),
+    [visible, selected]
   );
+  const hiddenSelectedCount = selected.size - selectedSections.length;
+  const actionable = selectedSections.length;
 
   const allVisibleSelected = visible.length > 0 && visible.every((s) => selected.has(s._id));
   const toggleAllVisible = () => {
@@ -184,7 +225,7 @@ export default function ComplianceReviewPage() {
     );
   }
 
-  // Results haven't been pasted in yet — send them back to the handoff wizard.
+  // No results imported yet — send them back to the handoff wizard.
   if (!sections.length) {
     return (
       <div style={{ padding: 20 }}>
@@ -192,9 +233,9 @@ export default function ComplianceReviewPage() {
           <div className="ph-title">{proposal.title}</div>
         </div>
         <div className="callout warn" style={{ marginTop: 14 }}>
-          <ClipboardPaste size={15} />
+          <FileUp size={15} />
           <div>
-            No results have been imported for this proposal yet. Finish the OneDrive handoff and paste the
+            No results have been imported for this proposal yet. Finish the OneDrive handoff and upload the
             flow&apos;s result JSON to populate this table.
           </div>
         </div>
@@ -206,7 +247,10 @@ export default function ComplianceReviewPage() {
   }
 
   return (
-    <div style={{ padding: 20 }}>
+    // `.main` is overflow:hidden, so without a scroll container of its own this
+    // page simply loses whatever doesn't fit — and the filter chips wrap onto
+    // extra rows well before that on a small laptop.
+    <div style={{ padding: 20, overflowY: 'auto', height: '100%' }}>
       <div className="ph" style={{ marginBottom: 10 }}>
         <div>
           <div className="ph-title">{proposal.title}</div>
@@ -274,23 +318,50 @@ export default function ComplianceReviewPage() {
 
         <button
           className="btn btn-sm"
-          disabled={selected.size < 2}
+          disabled={actionable < 2}
           onClick={() => setDialog({ type: 'merge' })}
         >
           <Combine size={12} />
-          Merge{selected.size >= 2 ? ` ${selected.size}` : ''}
+          Merge{actionable >= 2 ? ` ${actionable}` : ''}
         </button>
         <button
           className="btn btn-danger btn-sm"
-          disabled={selected.size < 1}
+          disabled={actionable < 1}
           onClick={() => setDialog({ type: 'bulk' })}
         >
           <Trash2 size={12} />
-          Delete{selected.size ? ` ${selected.size}` : ''}
+          Delete{actionable ? ` ${actionable}` : ''}
         </button>
       </div>
 
-      <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--r-md)', overflow: 'auto', maxHeight: 'calc(100vh - 250px)' }}>
+      {hiddenSelectedCount > 0 && (
+        <div
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+            fontSize: 11, color: 'var(--txt2)', marginBottom: 8
+          }}
+        >
+          <span>
+            <strong>{hiddenSelectedCount}</strong> selected{' '}
+            {hiddenSelectedCount === 1 ? 'row is' : 'rows are'} hidden by this filter and won&apos;t be
+            included.
+          </span>
+          <button className="btn btn-sm" style={{ padding: '2px 8px', fontSize: 10.5 }} onClick={() => setStatusFilter('All')}>
+            Show them
+          </button>
+          <button
+            className="btn btn-sm"
+            style={{ padding: '2px 8px', fontSize: 10.5 }}
+            onClick={() => setSelected(new Set(selectedSections.map((s) => s._id)))}
+          >
+            Deselect them
+          </button>
+        </div>
+      )}
+
+      {/* min-height keeps the table usable when the toolbar above it wraps and
+          eats into the viewport-derived cap. */}
+      <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--r-md)', overflow: 'auto', maxHeight: 'calc(100vh - 250px)', minHeight: 220 }}>
         <table className="q-table compliance">
           <thead>
             <tr>
@@ -298,6 +369,10 @@ export default function ComplianceReviewPage() {
                 <input
                   type="checkbox"
                   checked={allVisibleSelected}
+                  // Otherwise a partial selection renders identically to none.
+                  ref={(el) => {
+                    if (el) el.indeterminate = !allVisibleSelected && actionable > 0;
+                  }}
                   onChange={toggleAllVisible}
                   aria-label="Select all visible rows"
                 />
@@ -346,22 +421,22 @@ export default function ComplianceReviewPage() {
           <strong>{dialog.section.clauseId}</strong> — {dialog.section.title.slice(0, 160)}
           <br />
           <br />
-          This can&apos;t be undone. You can always re-paste the original JSON to start over.
+          This can&apos;t be undone. You can always re-upload the original JSON to start over.
         </ConfirmModal>
       )}
 
       {dialog?.type === 'bulk' && (
         <ConfirmModal
-          title={`Delete ${selected.size} requirements?`}
-          confirmLabel={`Delete ${selected.size}`}
+          title={`Delete ${actionable} ${actionable === 1 ? 'requirement' : 'requirements'}?`}
+          confirmLabel={`Delete ${actionable}`}
           busy={bulkMutation.isPending}
           onCancel={() => setDialog(null)}
-          onConfirm={() => bulkMutation.mutate([...selected])}
+          onConfirm={() => bulkMutation.mutate(selectedSections.map((s) => s._id))}
         >
           {selectedSections.map((s) => s.clauseId).join(', ')}
           <br />
           <br />
-          This can&apos;t be undone. You can always re-paste the original JSON to start over.
+          This can&apos;t be undone. You can always re-upload the original JSON to start over.
         </ConfirmModal>
       )}
 
@@ -370,7 +445,7 @@ export default function ComplianceReviewPage() {
           sections={selectedSections}
           busy={mergeMutation.isPending}
           onCancel={() => setDialog(null)}
-          onConfirm={() => mergeMutation.mutate([...selected])}
+          onConfirm={() => mergeMutation.mutate(selectedSections.map((s) => s._id))}
         />
       )}
 

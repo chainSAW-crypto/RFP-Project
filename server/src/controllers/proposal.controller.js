@@ -93,7 +93,41 @@ async function confirmHandoff(req, res, next) {
 }
 
 /**
- * Accepts the result JSON the user pasted out of the flow's output folder and
+ * Puts the proposal back to "not sent yet".
+ *
+ * Confirming the handoff is a single unguarded click that hides the download
+ * and folder links, so a misclick — or a OneDrive drop that silently failed —
+ * used to be unrecoverable from the UI. Refused once results exist, since by
+ * then the document demonstrably did arrive.
+ */
+async function reopenHandoff(req, res, next) {
+  try {
+    const existing = Proposal.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Proposal not found' });
+    if ((existing.sections || []).length) {
+      return res
+        .status(409)
+        .json({ message: 'Results have already been imported for this proposal.' });
+    }
+
+    const proposal = Proposal.update(req.params.id, {
+      stage: 'awaiting_handoff',
+      status: 'Awaiting OneDrive Handoff',
+      handoffConfirmedAt: null,
+      job: {
+        state: 'awaiting_handoff',
+        progress: 30,
+        message: 'Waiting for the document to be added to the shared folder.'
+      }
+    });
+    res.json(proposal);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Accepts the result JSON from the flow's output folder and
  * replaces the proposal's sections with it.
  *
  * Returns a wrapper rather than the bare proposal (the convention elsewhere)
@@ -379,6 +413,7 @@ module.exports = {
   getProposal,
   deleteProposal,
   confirmHandoff,
+  reopenHandoff,
   importFlowResults,
   updateSection,
   deleteSection,

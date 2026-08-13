@@ -55,10 +55,51 @@ HANDOFF_MIN_WAIT_MINUTES=5
 Left empty, the wizard shows an "ask your administrator" notice instead of a dead
 button, so the app still runs unconfigured.
 
+### Autonomous result fetch (Entra ID sign-in)
+
+The *return* half of the handoff can run itself. Sign in with a Sectona ID from
+the topbar and the handoff page watches the results folder, importing
+`<document>.json` the moment it appears — no downloading, no manual upload.
+
+```
+ENTRA_TENANT_ID=   # Directory (tenant) ID
+ENTRA_CLIENT_ID=   # Application (client) ID of the SPA app registration
+```
+
+**Why this doesn't contradict "they declined tenant-wide consent".** What was
+declined was *application* permissions — a service identity that reads everyone's
+files with no user present. This uses **delegated** permissions instead: the
+browser signs the user in and Graph enforces exactly the access that person
+already has. It cannot see a file they couldn't open themselves, there is no
+client secret (a SPA is a public client using auth-code + PKCE), and every read
+is audited against their own account. The app registration needs
+`User.Read` + `Files.ReadWrite.All`, both **delegated**, and an **SPA** platform
+whose redirect URI matches `CLIENT_ORIGIN` exactly. If an Application-type
+permission is ever added to that registration, pressing "Grant admin consent"
+would grant it too — don't leave one configured.
+
+Both values empty ⇒ sign-in is hidden and the manual upload flow is the only
+route. That is a supported state, not a broken one; the same is true of a
+blocked pop-up, a revoked share link, or a folder nobody shared with the
+signed-in user. **The manual upload panel never goes away.**
+
+Two constraints worth knowing before extending this:
+
+- **It only runs while the tab is open.** SPA refresh tokens are capped at 24
+  non-sliding hours and a closed tab polls nothing. Watching server-side would
+  mean storing long-lived Microsoft refresh tokens — a much bigger security
+  proposition. The poll instead fires on mount and on tab focus, so returning to
+  the page collects the results immediately.
+- **The result file is matched by name and time, because it carries no identity
+  of its own** — `sampleFlowResult.json` is a bare array with no filename or
+  proposal id in it. `client/src/utils/resultFile.js` owns both halves of that
+  rule and is the first place to look if the wrong results ever land in a
+  proposal.
+
 ### Trying it without the real flow
 
 `server/src/fixtures/sampleFlowResult.json` holds real flow output. Upload any RFP,
-click through to the paste step, and paste that file's contents to populate a
+click through to the results step, and upload that file to populate a
 proposal end to end.
 
 ## How the compliance workflow works
@@ -74,8 +115,8 @@ round trip is **performed by the user**, and the app handles both ends of it:
 2. **Handoff** — the wizard hands the user the exact PDF and a link to the shared
    `RFP Gen` folder. `POST /:id/handoff-confirmed` stamps `handoffConfirmedAt`.
 3. **Wait** — the flow runs (5+ minutes, longer for large documents).
-4. **Paste** (`POST /:id/import`) — the user pastes the result `.json`; it is parsed
-   into `Proposal.sections`.
+4. **Collect** (`POST /:id/import`) — either automatically (see below) or by the
+   user uploading the result `.json`; it is parsed into `Proposal.sections`.
 5. **Review** — `/proposals/:id/compliance`: edit any field, merge related
    requirements, delete rows.
 6. **Export** (`GET /:id/export/xlsx`).
@@ -91,7 +132,7 @@ cd server && npm run verify
 
 Boots the real Express app on an ephemeral port against an in-memory database and
 drives the whole pipeline over HTTP — ~60 assertions covering the confidence
-conversion, the lenient paste repairs, the body-size limit, concurrent edits, merge
+conversion, the lenient parser repairs, the body-size limit, concurrent edits, merge
 semantics and both exports. Touches neither `app.db` nor OneDrive.
 
 ## Data storage
@@ -118,7 +159,7 @@ exactly what the API returned before — the frontend needed no changes.
   `reviewFlag`; the older `response` and `status` fields are **derived** from them so
   the flag queue and .docx export keep working. Never write those two directly.
 - **`server/src/services/flowResultParser.service.js`** — everything that makes a
-  hand-pasted file usable. Repairs are applied only after a strict parse fails, and
+  hand-supplied file usable. Repairs are applied only after a strict parse fails, and
   are string-aware, so a comma inside a `reason` is never mistaken for structure.
 - **`server/src/services/xlsxToPdf.service.js`** — sizes columns by their content
   rather than the sheet's declared widths (a narrow column of long URLs otherwise
@@ -139,9 +180,17 @@ exactly what the API returned before — the frontend needed no changes.
   Note the two export routes must stay unauthenticated as written, because the client
   triggers them with `window.open`, which cannot send the `Authorization` header — if
   auth lands, they need signed URLs.
-- Nothing ties a pasted result file to the proposal it is pasted into. If the flow's
-  output can be made to carry the source filename, validate it against `rfpFileName`.
-- No undo on delete/merge — recovery is re-pasting the original JSON.
+- Nothing *inside* a result file ties it to the proposal it lands in — the
+  autonomous fetch matches on filename plus a freshness floor, and a manual upload
+  is only advisory-checked. If the flow's output can be made to carry the source
+  filename, validate it against `rfpFileName` and both routes get stronger.
+- The **upload** half of the handoff is still manual. The same delegated token
+  could push the PDF into `RFP Gen`, but note the folders are personal-OneDrive
+  shares (`sectona-my.sharepoint.com/.../p/automation_rfp/`), and
+  `createUploadSession` into a folder shared from another user's personal drive
+  is known to fail with `itemNotFound` — test that before promising it. Files
+  over 4MB need the upload session; sample RFPs in this repo are 5MB+.
+- No undo on delete/merge — recovery is re-uploading the original JSON.
 - xlsx → PDF caps at ~12 columns, and right-to-left scripts render as glyphs without
   proper bidirectional layout. Devanagari and CJK aren't covered by the bundled font;
   the converter reports which characters it had to drop rather than failing silently.

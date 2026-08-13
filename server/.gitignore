@@ -1,4 +1,18 @@
+# Most rules live in the repo-root .gitignore. These are repeated here so they
+# still apply if server/ is ever extracted into a repo of its own — the data
+# and secrets rules are the two that must never silently stop working.
 node_modules/
-.env
+
+.env*
+*.env
+!.env.example
+
+# The SQLite database and its write-ahead journal — the entire application state.
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Uploaded RFPs and converted PDFs; keep the directory, drop the contents.
 uploads/*
 !uploads/.gitkeep

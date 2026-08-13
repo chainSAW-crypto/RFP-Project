@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardPaste, AlertTriangle, FileJson, Upload, X, ExternalLink, FolderOpen } from 'lucide-react';
+import { ClipboardCopy, AlertTriangle, FileJson, Upload, X, ExternalLink, FolderOpen } from 'lucide-react';
 
 /**
  * Mirrors the lenient repairs the server applies, purely so the row count and
@@ -39,12 +39,16 @@ function precheck(text) {
 }
 
 /**
- * Two ways to hand over the flow's output: drop in the downloaded .json, or
- * paste its contents. Both land in the same textarea so the same pre-check and
- * the same error surface apply either way — the file route just saves opening
- * the file to copy out of it.
+ * Two ways to hand over the flow's output: upload the downloaded .json, or hand
+ * over its contents directly. Both land in the same textarea so the same
+ * pre-check and the same error surface apply either way — the file route just
+ * saves opening the file to copy out of it.
+ *
+ * The file upload is the headline affordance and the copy says so throughout:
+ * to whoever is using this, the results arrive as a document, not as a blob of
+ * text they have to shuttle around by hand.
  */
-export default function PasteResultsPanel({
+export default function UploadResultsPanel({
   onImport,
   pending,
   error,
@@ -98,7 +102,7 @@ export default function PasteResultsPanel({
     setText('');
   }
 
-  async function pasteFromClipboard() {
+  async function loadFromClipboard() {
     try {
       setText(await navigator.clipboard.readText());
       setFileName('');
@@ -148,7 +152,7 @@ export default function PasteResultsPanel({
                 {' '}— <code>{expectedFileName}</code>
               </>
             )}
-            , then drop it below or paste its contents.
+            , then upload it below.
           </div>
           {outputFolderUrl && (
             <button
@@ -208,9 +212,9 @@ export default function PasteResultsPanel({
               <FileJson size={12} />
               Choose file
             </button>
-            <button className="btn btn-sm" onClick={pasteFromClipboard}>
-              <ClipboardPaste size={12} />
-              Paste from clipboard
+            <button className="btn btn-sm" onClick={loadFromClipboard}>
+              <ClipboardCopy size={12} />
+              Use clipboard contents
             </button>
           </div>
         )}
@@ -227,11 +231,11 @@ export default function PasteResultsPanel({
       </div>
 
       <div style={{ fontSize: 11, color: 'var(--txt2)', marginBottom: 7 }}>
-        …or paste the file&apos;s contents here:
+        …or enter the file&apos;s contents directly:
       </div>
 
       <textarea
-        className="paste-area"
+        className="results-input"
         rows={9}
         value={text}
         onChange={(e) => {

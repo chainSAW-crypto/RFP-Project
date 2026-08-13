@@ -9,7 +9,7 @@ const { buildPdfFromXlsxBuffer } = require('../services/xlsxToPdf.service');
  *
  * Nothing is processed server-side any more: the client declined tenant-wide
  * Azure consent, so the user performs the OneDrive round trip themselves and
- * pastes the flow's result JSON back via POST /api/proposals/:id/import.
+ * uploads the flow's result JSON back via POST /api/proposals/:id/import.
  *
  * The one thing we do up front is convert .xlsx uploads to PDF — the client's
  * flow only triggers on PDF creation, so an .xlsx would simply never run.

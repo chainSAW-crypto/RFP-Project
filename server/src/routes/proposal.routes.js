@@ -11,6 +11,7 @@ router.get('/:id/export', ctrl.exportProposal);
 router.get('/:id/export/xlsx', ctrl.exportProposalXlsx);
 router.post('/:id/import', ctrl.importFlowResults);
 router.post('/:id/handoff-confirmed', ctrl.confirmHandoff);
+router.post('/:id/handoff-reopen', ctrl.reopenHandoff);
 // Declared before the /:sectionId routes so 'merge' isn't swallowed as an id.
 router.post('/:id/sections/merge', ctrl.mergeSections);
 router.post('/:id/sections/bulk-delete', ctrl.bulkDeleteSections);

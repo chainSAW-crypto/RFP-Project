@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 
@@ -14,11 +15,29 @@ export function ToastProvider({ children }) {
     timerRef.current = setTimeout(() => setVisible(false), duration);
   }, []);
 
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
   return (
     <ToastContext.Provider value={showToast}>
       {children}
-      <div className={`toast${visible ? ' show' : ''}`}>
+      {/* aria-live so the message reaches a screen reader — it's the only
+          feedback several actions give. Dismissable because a long message can
+          sit over the bottom-right of the page for a couple of seconds. */}
+      <div className={`toast${visible ? ' show' : ''}`} role="status" aria-live="polite">
         <span>{message}</span>
+        {visible && (
+          <button
+            type="button"
+            className="toast-close"
+            aria-label="Dismiss notification"
+            onClick={() => {
+              clearTimeout(timerRef.current);
+              setVisible(false);
+            }}
+          >
+            <X size={13} />
+          </button>
+        )}
       </div>
     </ToastContext.Provider>
   );

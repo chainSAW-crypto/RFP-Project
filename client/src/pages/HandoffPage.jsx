@@ -2,14 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, Download, ExternalLink, Copy, FileCheck2, AlertTriangle, ArrowRight
+  ArrowLeft, Download, ExternalLink, Copy, FileCheck2, AlertTriangle, ArrowRight, Undo2,
+  RefreshCw, CloudDownload, LogIn
 } from 'lucide-react';
 import {
-  getProposal, getHandoffConfig, confirmHandoff, importFlowResults, rfpFileUrl, convertXlsxToPdf
+  getProposal, getHandoffConfig, confirmHandoff, reopenHandoff, importFlowResults, rfpFileUrl,
+  convertXlsxToPdf
 } from '../api/proposals.api';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
+import useResultPoll from '../hooks/useResultPoll';
+import { candidateResultNames } from '../utils/resultFile';
 import PipelineLane from '../components/handoff/PipelineLane';
-import PasteResultsPanel from '../components/handoff/PasteResultsPanel';
+import UploadResultsPanel from '../components/handoff/UploadResultsPanel';
 import DocumentPreview from '../components/handoff/DocumentPreview';
 
 function formatElapsed(ms) {
@@ -45,6 +50,7 @@ export default function HandoffPage() {
   const navigate = useNavigate();
   const showToast = useToast();
   const queryClient = useQueryClient();
+  const auth = useAuth();
 
   const [now, setNow] = useState(() => Date.now());
   const [importError, setImportError] = useState('');
@@ -57,10 +63,15 @@ export default function HandoffPage() {
   });
   const { data: config } = useQuery({ queryKey: ['handoffConfig'], queryFn: getHandoffConfig });
 
+  // Only the "waiting for results" clock needs this. It used to tick forever,
+  // re-rendering the page (embedded PDF and all) once a second long after the
+  // import had finished and nothing was counting.
+  const ticking = !!proposal?.handoffConfirmedAt && !(proposal?.sections?.length > 0);
   useEffect(() => {
+    if (!ticking) return undefined;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [ticking]);
 
   const handoffMutation = useMutation({
     mutationFn: () => confirmHandoff(id),
@@ -72,11 +83,20 @@ export default function HandoffPage() {
     onError: (err) => showToast(err.response?.data?.message || 'Could not save')
   });
 
+  const reopenMutation = useMutation({
+    mutationFn: () => reopenHandoff(id),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['proposal', id], updated);
+      queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      showToast('Marked as not sent — the document and folder links are back.');
+    },
+    onError: (err) => showToast(err.response?.data?.message || 'Could not undo that')
+  });
+
   const importMutation = useMutation({
     mutationFn: (json) => importFlowResults(id, json),
     onSuccess: (data) => {
       setImportError('');
-      setPasting(false);
       queryClient.setQueryData(['proposal', id], data.proposal);
       queryClient.invalidateQueries({ queryKey: ['proposals'] });
       showToast(
@@ -86,7 +106,45 @@ export default function HandoffPage() {
       );
       navigate(`/proposals/${id}/compliance`);
     },
-    onError: (err) => setImportError(err.response?.data?.message || 'Could not import that JSON')
+    // react-query funnels a throw from onSuccess into onError too, so an error
+    // with no `response` is a bug in here, not a bad file — saying "could not
+    // import that JSON" would send the user off editing perfectly good input.
+    onError: (err) =>
+      setImportError(
+        err.response?.data?.message ||
+          (err.response
+            ? 'Could not import that JSON'
+            : `The import ran but the page failed to update (${err.message}). Reload to see whether it landed.`)
+      )
+  });
+
+  // Derived up here, above the loading/error returns, because the auto-fetch
+  // hook below must not sit behind a conditional return — React needs the hook
+  // order to be identical on every render.
+  const imported = (proposal?.sections?.length || 0) > 0;
+  const sent = !!proposal?.handoffConfirmedAt;
+  // The flow names its output after the document it processed. candidateResultNames
+  // owns that rule so the auto-fetch and the upload panel's advisory name check
+  // can't drift apart.
+  const handoffName = proposal?.handoffFileName || proposal?.rfpFileName || '';
+  const expectedResultName = candidateResultNames(handoffName)[0] || '';
+
+  /**
+   * The autonomous half: watch the results folder as the signed-in user and
+   * import the moment the file lands. Strictly additive — every failure path
+   * leaves the manual upload panel below untouched and usable.
+   *
+   * Disabled while an import is in flight so a slow POST can't be started twice.
+   */
+  const autoFetch = useResultPoll({
+    enabled: sent && !imported && !importMutation.isPending,
+    outputFolderUrl: config?.outputFolderUrl,
+    handoffFileName: handoffName,
+    notBefore: proposal?.createdAt,
+    onFound: (text) => {
+      setImportError('');
+      importMutation.mutate(text);
+    }
   });
 
   async function handleConvert(file) {
@@ -120,14 +178,11 @@ export default function HandoffPage() {
     );
   }
 
-  const imported = (proposal.sections?.length || 0) > 0;
-  const sent = !!proposal.handoffConfirmedAt;
   const folderName = config?.inputFolderName || 'RFP Gen';
   const wasConverted = /\.xlsx$/i.test(proposal.rfpFileName || '');
-
-  // The flow names its output after the document it processed.
-  const handoffName = proposal.handoffFileName || proposal.rfpFileName || '';
-  const expectedResultName = handoffName ? `${handoffName.replace(/\.[^.]+$/, '')}.json` : '';
+  // Only when the watcher is genuinely running — otherwise lane 2 must keep
+  // telling people to go and fetch the file themselves.
+  const autoWatching = auth.configured && auth.signedIn && autoFetch.watching;
 
   const minWaitMs = (config?.minWaitMinutes ?? 5) * 60_000;
   const elapsedMs = sent ? now - new Date(proposal.handoffConfirmedAt).getTime() : 0;
@@ -192,30 +247,33 @@ export default function HandoffPage() {
             )
           }
           actions={
-            !sent && (
-              <>
-                <a className="btn btn-primary btn-sm" href={rfpFileUrl(proposal)} download={proposal.handoffFileName || proposal.rfpFileName}>
-                  <Download size={12} />
-                  Download {proposal.handoffFileName || proposal.rfpFileName}
-                </a>
-                {config?.inputFolderUrl && (
-                  <>
-                    <button className="btn btn-sm" onClick={() => window.open(config.inputFolderUrl, '_blank')}>
-                      <ExternalLink size={12} />
-                      Open {folderName}
-                    </button>
-                    <button
-                      className="btn btn-sm"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(config.inputFolderUrl);
-                        showToast('Folder link copied');
-                      }}
-                    >
-                      <Copy size={12} />
-                      Copy link
-                    </button>
-                  </>
-                )}
+            <>
+              {/* Kept after sending too. Confirming is one unguarded click, and
+                  hiding the document and the folder link behind it left a
+                  misclick — or a drop that silently failed — with no way back. */}
+              <a className="btn btn-primary btn-sm" href={rfpFileUrl(proposal)} download={proposal.handoffFileName || proposal.rfpFileName}>
+                <Download size={12} />
+                Download {proposal.handoffFileName || proposal.rfpFileName}
+              </a>
+              {config?.inputFolderUrl && (
+                <>
+                  <button className="btn btn-sm" onClick={() => window.open(config.inputFolderUrl, '_blank')}>
+                    <ExternalLink size={12} />
+                    Open {folderName}
+                  </button>
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(config.inputFolderUrl);
+                      showToast('Folder link copied');
+                    }}
+                  >
+                    <Copy size={12} />
+                    Copy link
+                  </button>
+                </>
+              )}
+              {!sent ? (
                 <button
                   className="btn btn-success btn-sm"
                   onClick={() => handoffMutation.mutate()}
@@ -224,8 +282,20 @@ export default function HandoffPage() {
                   {handoffMutation.isPending ? 'Saving…' : "I've added it"}
                   <ArrowRight size={12} />
                 </button>
-              </>
-            )
+              ) : (
+                !imported && (
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => reopenMutation.mutate()}
+                    disabled={reopenMutation.isPending}
+                    title="Puts this back to “not sent yet”"
+                  >
+                    <Undo2 size={12} />
+                    {reopenMutation.isPending ? 'Undoing…' : "I hadn't actually sent it"}
+                  </button>
+                )
+              )}
+            </>
           }
         >
           {!sent && wasConverted && (
@@ -314,10 +384,17 @@ export default function HandoffPage() {
             ) : !sent ? (
               'Waiting for the document to be added first.'
             ) : pastMinimum ? (
-              <>
-                Open the results folder and look for the newest <code>.json</code>, then paste it here. Large
-                documents can take longer — if it isn&apos;t there yet, give it a few more minutes.
-              </>
+              autoWatching ? (
+                <>
+                  Nothing in the folder yet. Large documents can take longer — this page keeps checking and
+                  will import the results itself, so you can leave it.
+                </>
+              ) : (
+                <>
+                  Open the results folder and look for the newest <code>.json</code>, then upload it here. Large
+                  documents can take longer — if it isn&apos;t there yet, give it a few more minutes.
+                </>
+              )
             ) : (
               <>
                 Usually ready in about {config?.minWaitMinutes ?? 5} minutes; a 100-page RFP can take 15–20.
@@ -351,11 +428,74 @@ export default function HandoffPage() {
             </>
           )}
 
+          {/* ---- autonomous fetch: the folder is watched so nobody has to.
+               Shown only when there's an app registration to use; without one
+               this whole block disappears and the upload panel is the flow. */}
+          {sent && !imported && auth.configured && config?.outputFolderUrl && (
+            <div
+              className={`callout${autoFetch.status === 'error' ? ' warn' : autoFetch.status === 'found' ? ' success' : ''}`}
+              style={{ marginTop: 10, marginBottom: 0, alignItems: 'flex-start' }}
+            >
+              {autoFetch.status === 'found' ? <FileCheck2 size={15} /> : <CloudDownload size={15} />}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                {!auth.signedIn || autoFetch.status === 'needsSignIn' ? (
+                  <>
+                    <div style={{ fontWeight: 700, marginBottom: 3 }}>
+                      {autoFetch.status === 'needsSignIn' && auth.signedIn
+                        ? 'Microsoft needs you to sign in again'
+                        : 'Fetch the results automatically'}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--txt2)', marginBottom: 8 }}>
+                      Sign in with your Sectona ID and this page will watch the results folder and import
+                      <code> {expectedResultName}</code> the moment it appears — no downloading or uploading.
+                      It reads that one folder as you, and nothing else.
+                    </div>
+                    <button className="btn btn-primary btn-sm" onClick={auth.signIn}>
+                      <LogIn size={12} />
+                      Sign in with Sectona ID
+                    </button>
+                  </>
+                ) : autoFetch.status === 'found' ? (
+                  // Deliberately not `|| importMutation.isPending` — a manual
+                  // upload sets that too, and claiming we found it would be a lie.
+                  <div style={{ fontWeight: 600 }}>Found it — importing the results now…</div>
+                ) : (
+                  <>
+                    <div style={{ fontWeight: 700, marginBottom: 3 }}>
+                      {autoFetch.status === 'error' ? 'Automatic fetch is not working' : 'Watching the results folder'}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--txt2)', marginBottom: 8 }}>
+                      {autoFetch.status === 'error' ? (
+                        <>
+                          {autoFetch.error} — you can still upload the file below, which always works.
+                        </>
+                      ) : (
+                        <>
+                          Looking for <code>{expectedResultName}</code> as {auth.username}. It&apos;ll import
+                          itself the moment it lands, so there&apos;s nothing for you to do here.
+                          {autoFetch.lastCheckedAt && (
+                            <> Last checked {new Date(autoFetch.lastCheckedAt).toLocaleTimeString()}.</>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    <button className="btn btn-sm" onClick={autoFetch.checkNow} disabled={autoFetch.checking}>
+                      <RefreshCw size={12} />
+                      {autoFetch.checking ? 'Checking…' : 'Check now'}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Always available once the document is out — handing over the
               results is the only thing left to do, so it shouldn't be behind
-              a button. */}
+              a button. Kept even when the watcher above is running: it is the
+              fallback for a revoked share, a blocked pop-up, or an unshared
+              folder, none of which should strand anyone. */}
           {sent && !imported && (
-            <PasteResultsPanel
+            <UploadResultsPanel
               pending={importMutation.isPending}
               error={importError}
               outputFolderUrl={config?.outputFolderUrl}

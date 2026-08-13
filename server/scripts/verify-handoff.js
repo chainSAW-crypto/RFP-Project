@@ -252,6 +252,30 @@ async function main() {
   check('returns the four handoff keys', ['inputFolderUrl', 'outputFolderUrl', 'inputFolderName', 'minWaitMinutes'].every((k) => k in cfg));
   check('leaks no secrets', !JSON.stringify(cfg).match(/secret|clientSecret|tenantId/i));
 
+  // ----------------------------------------------------------------- delete ---
+  section('13. Deleting a proposal removes its rows and its uploaded file');
+  const doomed = await uploadFile(pdfSource, 'Delete Me Ltd');
+  await post(`/proposals/${doomed._id}/import`, { json: fixture });
+  const uploadOnDisk = path.join(ROOT, doomed.rfpFilePath);
+  check('uploaded file is on disk before delete', fs.existsSync(uploadOnDisk));
+
+  const delRes = await fetch(`${base}/proposals/${doomed._id}`, { method: 'DELETE' });
+  check('DELETE returns 200', delRes.ok, `status ${delRes.status}`);
+  check('  …and reports what went', (await delRes.json()).deleted === true);
+  check('proposal is gone', (await fetch(`${base}/proposals/${doomed._id}`)).status === 404);
+  check('gone from the list', !(await fetch(`${base}/proposals`).then(json)).some((p) => p._id === doomed._id));
+  check('uploaded file removed from disk', !fs.existsSync(uploadOnDisk));
+  // Straight at the table: the flag queue JOINs on proposals, so it would hide
+  // orphaned sections rather than prove the FK cascade actually fired.
+  const orphans = require('../src/config/db')
+    .getDb()
+    .prepare('SELECT COUNT(*) AS n FROM sections WHERE proposalId = ?')
+    .get(doomed._id).n;
+  check('its requirement rows cascaded away', orphans === 0, `${orphans} left`);
+  check('deleting again -> 404', (await fetch(`${base}/proposals/${doomed._id}`, { method: 'DELETE' })).status === 404);
+  check('unknown id -> 404', (await fetch(`${base}/proposals/nope`, { method: 'DELETE' })).status === 404);
+  check('other proposals untouched', !!(await fetch(`${base}/proposals/${id}`).then(json))._id);
+
   // ------------------------------------------------------------------- done ---
   await new Promise((r) => server.close(r));
   require('../src/config/db').closeDB();

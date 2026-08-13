@@ -5,6 +5,7 @@ const ctrl = require('../controllers/proposal.controller');
 router.get('/', ctrl.listProposals);
 router.get('/flags', ctrl.listFlags);
 router.get('/:id', ctrl.getProposal);
+router.delete('/:id', ctrl.deleteProposal);
 router.get('/:id/export', ctrl.exportProposal);
 // Segment form rather than /export.xlsx — express 4 treats '.' literally in paths.
 router.get('/:id/export/xlsx', ctrl.exportProposalXlsx);

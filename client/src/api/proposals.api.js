@@ -3,6 +3,8 @@ import axiosClient from './axiosClient';
 export const getProposals = (q) => axiosClient.get('/proposals', { params: { q } }).then((r) => r.data);
 export const getProposal = (id) => axiosClient.get(`/proposals/${id}`).then((r) => r.data);
 export const getFlags = () => axiosClient.get('/proposals/flags').then((r) => r.data);
+/** Removes the proposal, its requirements and its uploaded files. No undo. */
+export const deleteProposal = (id) => axiosClient.delete(`/proposals/${id}`).then((r) => r.data);
 export const updateSection = (proposalId, sectionId, payload) =>
   axiosClient.patch(`/proposals/${proposalId}/sections/${sectionId}`, payload).then((r) => r.data);
 export const deleteSection = (proposalId, sectionId) =>

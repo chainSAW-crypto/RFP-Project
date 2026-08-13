@@ -322,6 +322,15 @@ function listFlagged() {
     .all();
 }
 
+/**
+ * Deletes one proposal. Its sections go with it through the FK's ON DELETE
+ * CASCADE, so there is nothing to clean up by hand — but the uploaded files are
+ * the caller's business, since only it knows about disk storage.
+ */
+function remove(id) {
+  return getDb().prepare('DELETE FROM proposals WHERE id = ?').run(id).changes > 0;
+}
+
 function removeAll() {
   const db = getDb();
   db.prepare('DELETE FROM sections').run();
@@ -340,5 +349,6 @@ module.exports = {
   deleteSections,
   mergeSections,
   listFlagged,
+  remove,
   removeAll
 };

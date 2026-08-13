@@ -1,4 +1,5 @@
 const Proposal = require('../models/Proposal');
+const fileStorage = require('../services/fileStorage.service');
 const { buildProposalDocx } = require('../services/docxExport.service');
 const { buildProposalXlsx } = require('../services/xlsxExport.service');
 const { parseFlowJson, normalizeRows } = require('../services/flowResultParser.service');
@@ -33,6 +34,35 @@ async function getProposal(req, res, next) {
     const proposal = Proposal.findById(req.params.id);
     if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
     res.json(proposal);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Deletes a proposal outright — its requirement rows go with it via the FK
+ * cascade, and the uploaded document plus any converted PDF are removed from
+ * disk so a discarded upload doesn't sit there forever.
+ *
+ * There is no undo and no archive: the source of truth for a re-import is the
+ * original document and result JSON, both of which live outside this app.
+ */
+async function deleteProposal(req, res, next) {
+  try {
+    const proposal = Proposal.findById(req.params.id);
+    if (!proposal) return res.status(404).json({ message: 'Proposal not found' });
+
+    if (!Proposal.remove(req.params.id)) {
+      return res.status(404).json({ message: 'Proposal not found' });
+    }
+
+    // After the row is gone, so a failure here can't leave an orphaned record.
+    // The converted PDF and the original can be the same file — dedupe first.
+    [...new Set([proposal.rfpFilePath, proposal.handoffPdfPath])].forEach((p) =>
+      fileStorage.removePublicPath(p)
+    );
+
+    res.json({ deleted: true, _id: proposal._id, title: proposal.title });
   } catch (err) {
     next(err);
   }
@@ -347,6 +377,7 @@ async function exportProposalXlsx(req, res, next) {
 module.exports = {
   listProposals,
   getProposal,
+  deleteProposal,
   confirmHandoff,
   importFlowResults,
   updateSection,

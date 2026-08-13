@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { UploadCloud, Info, Search as SearchIcon, Send, ClipboardPaste } from 'lucide-react';
-import { getProposals } from '../api/proposals.api';
+import { UploadCloud, Info, Search as SearchIcon, Send, ClipboardPaste, Trash2 } from 'lucide-react';
+import { getProposals, deleteProposal } from '../api/proposals.api';
 import Kpi from '../components/common/Kpi';
+import ConfirmModal from '../components/common/ConfirmModal';
 import UploadRfpWizard from '../components/uploadWizard/UploadRfpWizard';
+import { useToast } from '../context/ToastContext';
 import { confColor, confBarColor } from '../utils/confidence';
 
 const STATUS_BADGE = {
@@ -60,11 +62,34 @@ function PipelineDots({ stage }) {
 export default function DashboardPage() {
   const [search, setSearch] = useState('');
   const [showWizard, setShowWizard] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const showToast = useToast();
 
   const { data: proposals = [], isLoading, isError } = useQuery({
     queryKey: ['proposals', search],
     queryFn: () => getProposals(search)
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (proposal) => deleteProposal(proposal._id),
+    onSuccess: (_data, proposal) => {
+      // The sidebar links to whatever this points at, so a stale id would send
+      // the user to a page that no longer exists.
+      if (localStorage.getItem('lastProposalId') === proposal._id) {
+        localStorage.removeItem('lastProposalId');
+      }
+      queryClient.removeQueries({ queryKey: ['proposal', proposal._id] });
+      queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      queryClient.invalidateQueries({ queryKey: ['flags'] });
+      setPendingDelete(null);
+      showToast(`Deleted “${proposal.title}”`);
+    },
+    onError: (err) => {
+      setPendingDelete(null);
+      showToast(err?.response?.data?.message || 'Could not delete that proposal');
+    }
   });
 
   const kpis = useMemo(() => {
@@ -167,13 +192,22 @@ export default function DashboardPage() {
               <div style={{ fontSize: 11, color: p.status === 'Finalised' ? 'var(--green)' : 'var(--txt2)' }}>
                 {p.deadline ? new Date(p.deadline).toLocaleDateString() : '—'}
               </div>
-              <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <button
                   className="btn btn-sm"
                   style={{ fontSize: 10.5 }}
                   onClick={(e) => { e.stopPropagation(); openProposal(p); }}
                 >
                   {action.icon}{action.label}
+                </button>
+                <button
+                  className="btn btn-sm"
+                  title={`Delete ${p.title}`}
+                  aria-label={`Delete ${p.title}`}
+                  style={{ padding: '4px 6px', color: 'var(--red)' }}
+                  onClick={(e) => { e.stopPropagation(); setPendingDelete(p); }}
+                >
+                  <Trash2 size={12} />
                 </button>
               </div>
             </div>
@@ -182,6 +216,23 @@ export default function DashboardPage() {
       </div>
 
       {showWizard && <UploadRfpWizard onClose={() => setShowWizard(false)} />}
+
+      {pendingDelete && (
+        <ConfirmModal
+          title="Delete this proposal?"
+          confirmLabel="Delete permanently"
+          busy={deleteMutation.isPending}
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => deleteMutation.mutate(pendingDelete)}
+        >
+          <div>
+            <strong>{pendingDelete.title}</strong> ({pendingDelete.org}) and its{' '}
+            <strong>{pendingDelete.sections?.length || 0} requirement rows</strong> will be removed, along
+            with the uploaded document. This cannot be undone — you would have to upload the RFP and
+            import its results again.
+          </div>
+        </ConfirmModal>
+      )}
     </div>
   );
 }

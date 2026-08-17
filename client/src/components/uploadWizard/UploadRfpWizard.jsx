@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { X, UploadCloud, FileCheck2, FileSpreadsheet, Send, Clock, ListChecks } from 'lucide-react';
+import {
+  X, UploadCloud, FileCheck2, FileSpreadsheet, FileText, Send, Clock, ListChecks
+} from 'lucide-react';
 import { uploadRfp } from '../../api/proposals.api';
 import { useToast } from '../../context/ToastContext';
 import useModalBehaviour from '../../hooks/useModalBehaviour';
@@ -40,6 +42,10 @@ export default function UploadRfpWizard({ onClose }) {
   const [deadline, setDeadline] = useState('');
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState(0);
+  // Which of the two supported sources the picker is filtered to. Purely a UI
+  // affordance — the drop zone still takes either and rejectReason() is the
+  // only gate, so a dropped .xlsx while "PDF" is selected still works.
+  const [format, setFormat] = useState('pdf');
   const fileInputRef = useRef(null);
 
   const navigate = useNavigate();
@@ -92,6 +98,18 @@ export default function UploadRfpWizard({ onClose }) {
     }
     setFileError('');
     setFile(picked);
+    // Keep the tiles honest about what's actually loaded, however it got here.
+    setFormat(/\.xlsx$/i.test(picked.name) ? 'xlsx' : 'pdf');
+  }
+
+  /** Picking a format opens the picker straight away — one click, not two. */
+  function pickFormat(next) {
+    if (busy) return;
+    setFormat(next);
+    setFileError('');
+    // The <input accept> has to be re-rendered before the dialog opens or it
+    // filters on the previous format.
+    requestAnimationFrame(() => fileInputRef.current?.click());
   }
 
   function handleSubmit(e) {
@@ -195,9 +213,41 @@ export default function UploadRfpWizard({ onClose }) {
 
             <div className="form-row single">
               <div className="form-group">
-                <label className="form-label">
-                  RFP Document <small>(PDF, Word or Excel)</small>
-                </label>
+                <label className="form-label">What are you starting from?</label>
+
+                {/* Both routes end in the same place: the flow only triggers on
+                    a PDF landing in OneDrive, so an .xlsx is converted server-
+                    side at upload. Saying that here is the point — otherwise
+                    people go and export to PDF themselves first. */}
+                <div className="fmt-choice">
+                  <button
+                    type="button"
+                    className={`fmt${format === 'pdf' ? ' on' : ''}`}
+                    onClick={() => pickFormat('pdf')}
+                    disabled={busy}
+                    aria-pressed={format === 'pdf'}
+                  >
+                    <FileText size={19} color={format === 'pdf' ? 'var(--navy)' : 'var(--txt3)'} />
+                    <span>
+                      <span className="fmt-name">PDF document</span>
+                      <span className="fmt-hint">Goes straight to the analysis</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`fmt${format === 'xlsx' ? ' on' : ''}`}
+                    onClick={() => pickFormat('xlsx')}
+                    disabled={busy}
+                    aria-pressed={format === 'xlsx'}
+                  >
+                    <FileSpreadsheet size={19} color={format === 'xlsx' ? 'var(--navy)' : 'var(--txt3)'} />
+                    <span>
+                      <span className="fmt-name">Excel (.xlsx)</span>
+                      <span className="fmt-hint">We convert it to PDF for you</span>
+                    </span>
+                  </button>
+                </div>
+
                 <div
                   className={`upload-zone${dragging ? ' drag' : ''}${file ? ' has-file' : ''}`}
                   onClick={() => !busy && fileInputRef.current?.click()}
@@ -230,9 +280,13 @@ export default function UploadRfpWizard({ onClose }) {
                     <>
                       <UploadCloud size={32} color="var(--txt3)" />
                       <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
-                        Drop the RFP here or click to browse
+                        {format === 'xlsx'
+                          ? 'Drop the spreadsheet here or click to browse'
+                          : 'Drop the RFP here or click to browse'}
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--txt3)' }}>PDF, DOCX or XLSX · up to 25MB</div>
+                      <div style={{ fontSize: 11, color: 'var(--txt3)' }}>
+                        {format === 'xlsx' ? '.xlsx · up to 25MB' : 'PDF (or DOCX) · up to 25MB'}
+                      </div>
                     </>
                   )}
                 </div>
@@ -240,7 +294,7 @@ export default function UploadRfpWizard({ onClose }) {
                   ref={fileInputRef}
                   type="file"
                   style={{ display: 'none' }}
-                  accept=".pdf,.doc,.docx,.xlsx"
+                  accept={format === 'xlsx' ? '.xlsx' : '.pdf,.doc,.docx'}
                   onChange={(e) => {
                     chooseFile(e.target.files?.[0]);
                     e.target.value = '';

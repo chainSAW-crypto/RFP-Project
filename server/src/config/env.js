@@ -3,6 +3,11 @@ const path = require('path');
 
 module.exports = {
   port: process.env.PORT || 5000,
+  // Loopback by default: no route requires auth, so a public bind would put
+  // every endpoint — including the deletes — on the open internet. Deployments
+  // put a reverse proxy in front and talk to 127.0.0.1. Set HOST=0.0.0.0 only
+  // when something else is enforcing access control.
+  host: process.env.HOST || '127.0.0.1',
   // A single SQLite file — no database server to install or run. Relative paths
   // resolve against server/, so the default lands in server/data/app.db.
   sqlitePath:

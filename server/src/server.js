@@ -1,10 +1,10 @@
 const app = require('./app');
 const connectDB = require('./config/db');
-const { port } = require('./config/env');
+const { port, host } = require('./config/env');
 
 function start() {
   connectDB();
-  app.listen(port, () => console.log(`[server] listening on http://localhost:${port}`));
+  app.listen(port, host, () => console.log(`[server] listening on http://${host}:${port}`));
 }
 
 try {

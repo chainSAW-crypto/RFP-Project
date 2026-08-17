@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardCopy, AlertTriangle, FileJson, Upload, X, ExternalLink, FolderOpen } from 'lucide-react';
+import { ClipboardCopy, AlertTriangle, FileJson, Upload, X } from 'lucide-react';
 
 /**
  * Mirrors the lenient repairs the server applies, purely so the row count and
@@ -47,14 +47,12 @@ function precheck(text) {
  * The file upload is the headline affordance and the copy says so throughout:
  * to whoever is using this, the results arrive as a document, not as a blob of
  * text they have to shuttle around by hand.
+ *
+ * Where the file is and what it's called is *not* here — HandoffPage owns that,
+ * because it's an instruction and belongs in the lane's call to action, sized
+ * like one. This component is only the mechanism.
  */
-export default function UploadResultsPanel({
-  onImport,
-  pending,
-  error,
-  outputFolderUrl,
-  expectedFileName
-}) {
+export default function UploadResultsPanel({ onImport, pending, error, expectedFileName }) {
   const [text, setText] = useState('');
   const [debounced, setDebounced] = useState('');
   const [fileName, setFileName] = useState('');
@@ -139,33 +137,6 @@ export default function UploadResultsPanel({
           <div>{fileError}</div>
         </div>
       )}
-
-      {/* Where the file is and what it's called — the panel is useless without
-          this, and it used to disappear the moment the panel opened. */}
-      <div className="callout" style={{ marginBottom: 10, alignItems: 'flex-start' }}>
-        <FolderOpen size={15} />
-        <div style={{ flex: 1 }}>
-          <div>
-            Your results are in the shared output folder. Look for the file named after your document
-            {expectedFileName && (
-              <>
-                {' '}— <code>{expectedFileName}</code>
-              </>
-            )}
-            , then upload it below.
-          </div>
-          {outputFolderUrl && (
-            <button
-              className="btn btn-sm"
-              style={{ marginTop: 9 }}
-              onClick={() => window.open(outputFolderUrl, '_blank')}
-            >
-              <ExternalLink size={12} />
-              Open results folder
-            </button>
-          )}
-        </div>
-      </div>
 
       {nameMismatch && (
         <div className="callout warn" style={{ marginBottom: 10 }}>

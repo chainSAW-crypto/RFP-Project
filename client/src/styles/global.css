@@ -131,6 +131,20 @@ button.tab{border:none;border-bottom:2.5px solid transparent;background:none;fon
 .upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:var(--blue-xl)}
 .upload-zone.has-file{border-style:solid;border-color:var(--green);background:var(--green-bg)}
 
+/* --- Source-format choice ------------------------------------------------
+   The server has always converted .xlsx, but the only place that was said was
+   a <small> next to the label — so people exported to PDF by hand first, or
+   assumed a spreadsheet wouldn't work at all. Making it two equal-weight tiles
+   states the choice up front instead of hiding it in the file picker's filter. */
+.fmt-choice{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px}
+.fmt{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:11px 12px;border:1.5px solid var(--border2);border-radius:var(--r-sm);background:var(--white);cursor:pointer;font-family:var(--font);transition:border-color .14s,background .14s,box-shadow .14s}
+.fmt:hover{border-color:var(--blue);background:var(--blue-xl)}
+.fmt.on{border-color:var(--navy);background:var(--blue-xl);box-shadow:var(--sh-sm)}
+.fmt:disabled{opacity:.55;cursor:not-allowed}
+.fmt-name{font-size:12.5px;font-weight:700;color:var(--txt1);display:block}
+.fmt-hint{font-size:10.5px;color:var(--txt2);display:block;margin-top:2px;line-height:1.45}
+@media (max-width:560px){.fmt-choice{grid-template-columns:1fr}}
+
 .src-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;background:var(--purple-bg);color:var(--purple-txt);border-radius:4px;padding:2px 8px;font-weight:600;margin-right:4px}
 .spec-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;background:var(--green-bg);color:var(--green-txt);border-radius:4px;padding:2px 8px;font-weight:600;margin-right:4px}
 
@@ -331,6 +345,45 @@ button.tab{border:none;border-bottom:2.5px solid transparent;background:none;fon
 .wait-bar{height:6px;border-radius:4px;background:rgba(13,31,56,.12);overflow:hidden;margin-top:10px}
 .wait-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--blue-l));transition:width 1s linear}
 .wait-fill.ready{background:linear-gradient(90deg,var(--green),#4E9E42)}
+
+/* --- Handoff progress header --------------------------------------------
+   Reuses the prototype's .step-* stepper, but sized for a full page rather
+   than a modal strip: at 10px the labels were decoration, not orientation.
+   The one question this answers is "where am I in a three-step process", so
+   the current step is the only one that gets full contrast. */
+.steps-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r-md);padding:4px 8px 14px;margin-bottom:20px;box-shadow:var(--sh-sm)}
+.steps-card .step-lbl{font-size:12px;margin-top:6px;font-weight:600}
+.steps-card .step-lbl.active{font-size:12.5px;font-weight:800}
+.steps-card .step-circle{width:32px;height:32px;font-size:12.5px}
+.steps-card .step-circle.active{box-shadow:0 0 0 4px var(--blue-xl)}
+.steps-card .step-line{margin-bottom:22px}
+/* The last step has no trailing line, so leaving it flex:1 parks its circle at
+   the left of a third of the row instead of at the end of the track. */
+.steps-card .step-item:last-child{flex:0 0 auto}
+.step-hint{font-size:10.5px;color:var(--txt3);margin-top:2px;white-space:nowrap;text-align:center}
+.step-lbl.active+.step-hint{color:var(--blue);font-weight:600}
+@media (max-width:640px){
+  .steps-card .step-lbl,.steps-card .step-lbl.active{font-size:10.5px}
+  .step-hint{display:none}
+}
+
+/* --- Call to action ------------------------------------------------------
+   The instructions for the manual OneDrive round trip used to live in the
+   lane subtitle at 11.5px, alongside everything else — so the two things the
+   user actually has to DO read exactly like the surrounding commentary. This
+   pulls them out as numbered steps at body size with full-size buttons; the
+   links are inside the block that tells you to click them, not above it. */
+.cta{border:1.5px solid var(--navy);border-radius:var(--r-md);background:var(--white);padding:15px 17px;margin-top:12px;box-shadow:var(--sh-md)}
+.cta-hdr{font-size:13.5px;font-weight:800;color:var(--navy);display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.cta-list{list-style:none;margin:0;padding:0}
+.cta-list li{display:flex;gap:11px;align-items:flex-start;font-size:13px;line-height:1.55;color:var(--txt1);padding:0 0 13px}
+.cta-list li:last-child{padding-bottom:0}
+.cta-n{flex-shrink:0;width:21px;height:21px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.cta-do{flex:1;min-width:0}
+.cta-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.cta-note{font-size:11.5px;color:var(--txt2);line-height:1.55;margin-top:5px}
+.btn-lg{padding:9px 17px;font-size:13px;font-weight:700}
+.btn-lg svg{width:15px;height:15px}
 
 .spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}

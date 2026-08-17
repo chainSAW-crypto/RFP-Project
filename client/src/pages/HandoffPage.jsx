@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, Download, ExternalLink, Copy, FileCheck2, AlertTriangle, ArrowRight, Undo2,
-  RefreshCw, CloudDownload, LogIn
+  RefreshCw, CloudDownload, LogIn, Send, FolderOpen
 } from 'lucide-react';
 import {
   getProposal, getHandoffConfig, confirmHandoff, reopenHandoff, importFlowResults, rfpFileUrl,
@@ -14,6 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import useResultPoll from '../hooks/useResultPoll';
 import { candidateResultNames } from '../utils/resultFile';
 import PipelineLane from '../components/handoff/PipelineLane';
+import HandoffSteps from '../components/handoff/HandoffSteps';
 import UploadResultsPanel from '../components/handoff/UploadResultsPanel';
 import DocumentPreview from '../components/handoff/DocumentPreview';
 
@@ -223,10 +224,14 @@ export default function HandoffPage() {
           </div>
         </div>
 
-        <div style={{ fontSize: 11.5, color: 'var(--txt3)', margin: '10px 0 18px', lineHeight: 1.6 }}>
-          Two things have to happen: your document goes into the shared OneDrive folder, and the results file
-          comes back. This page tracks both — it&apos;s safe to close and come back to.
+        <div style={{ fontSize: 11.5, color: 'var(--txt3)', margin: '10px 0 16px', lineHeight: 1.6 }}>
+          It&apos;s safe to close this page and come back to it from the dashboard — nothing is lost.
         </div>
+
+        {/* Step 2 is the one the app can't do for you, so the bar exists mainly
+            to make that visible before you go looking for a button that isn't
+            there. Step 1 is complete by definition: you're here. */}
+        <HandoffSteps current={imported ? 3 : sent ? 3 : 2} done={imported} />
       </div>
 
       <div className="pipe">
@@ -238,52 +243,26 @@ export default function HandoffPage() {
             sent ? (
               <>Added to the <strong>{folderName}</strong> folder{proposal.handoffConfirmedAt && ` at ${new Date(proposal.handoffConfirmedAt).toLocaleTimeString()}`}.</>
             ) : (
-              <>
-                Download the file below and drop it into the <strong>{folderName}</strong> folder in OneDrive.
-                The analysis starts the moment a PDF is <em>added</em> — so if you&apos;re re-running the same
-                document, rename it first (e.g. add <code>-v2</code>), otherwise it counts as an edit and
-                nothing happens.
-              </>
+              'The analysis runs in OneDrive, so the document has to be put there by hand. Three steps:'
             )
           }
+          /* Once sent this collapses back to a compact row — the buttons stay
+             available (a confirm is one unguarded click, and a drop can fail
+             silently) but they're no longer what the page is asking for. */
           actions={
-            <>
-              {/* Kept after sending too. Confirming is one unguarded click, and
-                  hiding the document and the folder link behind it left a
-                  misclick — or a drop that silently failed — with no way back. */}
-              <a className="btn btn-primary btn-sm" href={rfpFileUrl(proposal)} download={proposal.handoffFileName || proposal.rfpFileName}>
-                <Download size={12} />
-                Download {proposal.handoffFileName || proposal.rfpFileName}
-              </a>
-              {config?.inputFolderUrl && (
-                <>
+            sent && (
+              <>
+                <a className="btn btn-sm" href={rfpFileUrl(proposal)} download={proposal.handoffFileName || proposal.rfpFileName}>
+                  <Download size={12} />
+                  Download {proposal.handoffFileName || proposal.rfpFileName}
+                </a>
+                {config?.inputFolderUrl && (
                   <button className="btn btn-sm" onClick={() => window.open(config.inputFolderUrl, '_blank')}>
                     <ExternalLink size={12} />
                     Open {folderName}
                   </button>
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(config.inputFolderUrl);
-                      showToast('Folder link copied');
-                    }}
-                  >
-                    <Copy size={12} />
-                    Copy link
-                  </button>
-                </>
-              )}
-              {!sent ? (
-                <button
-                  className="btn btn-success btn-sm"
-                  onClick={() => handoffMutation.mutate()}
-                  disabled={handoffMutation.isPending}
-                >
-                  {handoffMutation.isPending ? 'Saving…' : "I've added it"}
-                  <ArrowRight size={12} />
-                </button>
-              ) : (
-                !imported && (
+                )}
+                {!imported && (
                   <button
                     className="btn btn-sm"
                     onClick={() => reopenMutation.mutate()}
@@ -293,11 +272,13 @@ export default function HandoffPage() {
                     <Undo2 size={12} />
                     {reopenMutation.isPending ? 'Undoing…' : "I hadn't actually sent it"}
                   </button>
-                )
-              )}
-            </>
+                )}
+              </>
+            )
           }
         >
+          {/* Conversion notices come first: they change what you're about to
+              download in step 1, so reading them afterwards is too late. */}
           {!sent && wasConverted && (
             <div className="callout success" style={{ marginTop: 10, marginBottom: 0 }}>
               <FileCheck2 size={15} />
@@ -315,14 +296,92 @@ export default function HandoffPage() {
             </div>
           )}
 
-          {!sent && !config?.inputFolderUrl && (
-            <div className="callout warn" style={{ marginTop: 10, marginBottom: 0 }}>
-              <AlertTriangle size={15} />
-              <div>
-                The OneDrive folder link isn&apos;t configured. Ask your administrator to set
-                <code> ONEDRIVE_INPUT_FOLDER_URL</code>, or open the <strong>{folderName}</strong> folder
-                yourself.
+          {/* The instructions and the buttons that carry them out, in one
+              block, in order, at a size you can read. They used to be a
+              paragraph of 11.5px prose with the buttons in a separate row
+              underneath, which read as commentary rather than as the thing
+              the page is asking you to do. */}
+          {!sent && (
+            <div className="cta">
+              <div className="cta-hdr">
+                <Send size={16} />
+                Send the document to OneDrive
               </div>
+              <ol className="cta-list">
+                <li>
+                  <span className="cta-n">1</span>
+                  <div className="cta-do">
+                    Download the PDF we prepared for you.
+                    <div className="cta-btns">
+                      <a
+                        className="btn btn-primary btn-lg"
+                        href={rfpFileUrl(proposal)}
+                        download={proposal.handoffFileName || proposal.rfpFileName}
+                      >
+                        <Download size={15} />
+                        Download {proposal.handoffFileName || proposal.rfpFileName}
+                      </a>
+                    </div>
+                  </div>
+                </li>
+                <li>
+                  <span className="cta-n">2</span>
+                  <div className="cta-do">
+                    Open the <strong>{folderName}</strong> folder in OneDrive and drop that file into it.
+                    <div className="cta-note">
+                      The analysis starts the moment a PDF is <em>added</em>. Re-running the same document?
+                      Rename it first (e.g. add <code>-v2</code>) — otherwise OneDrive counts it as an edit
+                      and nothing happens.
+                    </div>
+                    {config?.inputFolderUrl ? (
+                      <div className="cta-btns">
+                        <button
+                          className="btn btn-primary btn-lg"
+                          onClick={() => window.open(config.inputFolderUrl, '_blank')}
+                        >
+                          <ExternalLink size={15} />
+                          Open the {folderName} folder
+                        </button>
+                        <button
+                          className="btn btn-sm"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(config.inputFolderUrl);
+                            showToast('Folder link copied');
+                          }}
+                        >
+                          <Copy size={12} />
+                          Copy link
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="callout warn" style={{ marginTop: 9, marginBottom: 0 }}>
+                        <AlertTriangle size={15} />
+                        <div>
+                          The folder link isn&apos;t configured, so there&apos;s nothing to open here. Ask your
+                          administrator to set <code>ONEDRIVE_INPUT_FOLDER_URL</code>, or find the{' '}
+                          <strong>{folderName}</strong> folder in OneDrive yourself.
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </li>
+                <li>
+                  <span className="cta-n">3</span>
+                  <div className="cta-do">
+                    Come back here and confirm — that starts the clock and the results watch.
+                    <div className="cta-btns">
+                      <button
+                        className="btn btn-success btn-lg"
+                        onClick={() => handoffMutation.mutate()}
+                        disabled={handoffMutation.isPending}
+                      >
+                        {handoffMutation.isPending ? 'Saving…' : "I've added it to OneDrive"}
+                        <ArrowRight size={15} />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              </ol>
             </div>
           )}
 
@@ -375,8 +434,8 @@ export default function HandoffPage() {
               : !sent
                 ? 'Results file'
                 : pastMinimum
-                  ? 'Results should be ready'
-                  : 'Analysing your document'
+                  ? 'Your results should be ready'
+                  : 'Your document is being analysed'
           }
           subtitle={
             imported ? (
@@ -391,8 +450,8 @@ export default function HandoffPage() {
                 </>
               ) : (
                 <>
-                  Open the results folder and look for the newest <code>.json</code>, then upload it here. Large
-                  documents can take longer — if it isn&apos;t there yet, give it a few more minutes.
+                  Enough time has passed that the results should be waiting for you. Two steps to bring them
+                  in:
                 </>
               )
             ) : (
@@ -489,6 +548,74 @@ export default function HandoffPage() {
             </div>
           )}
 
+          {/* Where the file is and what it's called — the two facts you need
+              before the upload panel below is any use at all. It lived inside
+              that panel as an 11.5px note; here it's the instruction, sized
+              like one, and it's loud only when the manual route is the live
+              one. With the watcher running it's a fallback and reads as such. */}
+          {sent && !imported &&
+            (autoWatching ? (
+              <div style={{ fontSize: 11.5, color: 'var(--txt2)', marginTop: 12, lineHeight: 1.6 }}>
+                Don&apos;t want to wait for the watcher? Open the results folder, grab{' '}
+                <code>{expectedResultName}</code> and upload it yourself — that always works.
+                {config?.outputFolderUrl && (
+                  <button
+                    className="btn btn-sm"
+                    style={{ marginLeft: 8 }}
+                    onClick={() => window.open(config.outputFolderUrl, '_blank')}
+                  >
+                    <ExternalLink size={12} />
+                    Open results folder
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="cta">
+                <div className="cta-hdr">
+                  <FolderOpen size={16} />
+                  Bring your results in
+                </div>
+                <ol className="cta-list">
+                  <li>
+                    <span className="cta-n">1</span>
+                    <div className="cta-do">
+                      Open the results folder in OneDrive and download{' '}
+                      {expectedResultName ? <code>{expectedResultName}</code> : 'the newest .json file'}.
+                      <div className="cta-note">
+                        The analysis names its output after your document. If it isn&apos;t there yet, give it
+                        a few more minutes — long RFPs can take 15–20.
+                      </div>
+                      {config?.outputFolderUrl ? (
+                        <div className="cta-btns">
+                          <button
+                            className="btn btn-primary btn-lg"
+                            onClick={() => window.open(config.outputFolderUrl, '_blank')}
+                          >
+                            <ExternalLink size={15} />
+                            Open the results folder
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="callout warn" style={{ marginTop: 9, marginBottom: 0 }}>
+                          <AlertTriangle size={15} />
+                          <div>
+                            The results folder link isn&apos;t configured. Ask your administrator to set{' '}
+                            <code>ONEDRIVE_OUTPUT_FOLDER_URL</code>, or open the folder in OneDrive yourself.
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                  <li>
+                    <span className="cta-n">2</span>
+                    <div className="cta-do">
+                      Upload that file here and the requirements load straight into the review table.
+                    </div>
+                  </li>
+                </ol>
+              </div>
+            ))}
+
           {/* Always available once the document is out — handing over the
               results is the only thing left to do, so it shouldn't be behind
               a button. Kept even when the watcher above is running: it is the
@@ -498,7 +625,6 @@ export default function HandoffPage() {
             <UploadResultsPanel
               pending={importMutation.isPending}
               error={importError}
-              outputFolderUrl={config?.outputFolderUrl}
               expectedFileName={expectedResultName}
               onImport={(json) => importMutation.mutate(json)}
             />
